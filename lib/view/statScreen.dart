@@ -1,3 +1,4 @@
+import 'app_language.dart';
 import 'scout_theme.dart';
 import 'scout_scaffold.dart';
 import 'package:flutter/material.dart';
@@ -32,7 +33,9 @@ class _StatsScreenState extends State<StatsScreen> {
   @override
   Widget build(BuildContext context) => ScoutScaffold(
     tab: ScoutTab.history,
-    appBar: AppBar(title: const Text('Estatísticas da partida')),
+    appBar: AppBar(
+      title: Text(context.l('Match statistics', 'Estatísticas da partida')),
+    ),
     body: FutureBuilder(
       future: _match,
       builder: (context, snapshot) {
@@ -46,7 +49,12 @@ class _StatsScreenState extends State<StatsScreen> {
               onPressed: () => setState(
                 () => _match = MatchController().getMatchById(widget.matchId),
               ),
-              child: const Text('Partida indisponível. Tentar novamente'),
+              child: Text(
+                context.l(
+                  'Match unavailable. Try again.',
+                  'Partida indisponível. Tentar novamente',
+                ),
+              ),
             ),
           );
         }
@@ -82,7 +90,10 @@ class _StatsScreenState extends State<StatsScreen> {
                       onPressed: () => LocationController()
                           .openMatchLocationOnMaps(widget.matchId),
                       icon: const Icon(Icons.location_on_outlined),
-                      label: Text(match.location!.venueName),
+                      label: Text(
+                        match.location!.city ??
+                            context.l('Match location', 'Local da partida'),
+                      ),
                     ),
                   ),
                 const SizedBox(height: 16),
@@ -91,11 +102,16 @@ class _StatsScreenState extends State<StatsScreen> {
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Card(
                       child: ListTile(
-                        title: const Text(
-                          'Estatísticas do time',
+                        title: Text(
+                          context.l('Team statistics', 'Estatísticas do time'),
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
-                        subtitle: Text('${team.teamName} · Tabela em paisagem'),
+                        subtitle: Text(
+                          context.l(
+                            '${team.teamName} · Landscape table',
+                            '${team.teamName} · Tabela em paisagem',
+                          ),
+                        ),
                         trailing: const Icon(
                           Icons.chevron_right,
                           color: ScoutColors.accent,
@@ -117,15 +133,18 @@ class _StatsScreenState extends State<StatsScreen> {
                   ),
                 const SizedBox(height: 16),
                 Text(
-                  'Estatísticas de jogador',
+                  context.l('Player statistics', 'Estatísticas de jogador'),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: search,
-                  decoration: const InputDecoration(
-                    labelText: 'Procurar jogador',
-                    hintText: 'Nome ou número da camisa',
+                  decoration: InputDecoration(
+                    labelText: context.l('Find a player', 'Procurar jogador'),
+                    hintText: context.l(
+                      'Name or jersey number',
+                      'Nome ou número da camisa',
+                    ),
                     prefixIcon: Icon(Icons.search),
                   ),
                   textInputAction: TextInputAction.search,
@@ -134,7 +153,9 @@ class _StatsScreenState extends State<StatsScreen> {
                 const SizedBox(height: 10),
                 FilledButton(
                   onPressed: () => openPlayers(search.text),
-                  child: const Text('Estatísticas de jogador'),
+                  child: Text(
+                    context.l('Player statistics', 'Estatísticas de jogador'),
+                  ),
                 ),
               ],
             ),
@@ -176,7 +197,9 @@ class _PlayerSearchState extends State<_PlayerSearch> {
         .toList();
     return ScoutScaffold(
       tab: ScoutTab.history,
-      appBar: AppBar(title: const Text('Procurar jogador')),
+      appBar: AppBar(
+        title: Text(context.l('Find a player', 'Procurar jogador')),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 540),
@@ -185,14 +208,20 @@ class _PlayerSearchState extends State<_PlayerSearch> {
             children: [
               TextField(
                 controller: _search,
-                decoration: const InputDecoration(
-                  labelText: 'Nome ou número da camisa',
+                decoration: InputDecoration(
+                  labelText: context.l(
+                    'Name or jersey number',
+                    'Nome ou número da camisa',
+                  ),
                   prefixIcon: Icon(Icons.search),
                 ),
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 16),
-              if (players.isEmpty) const Text('Nenhum jogador encontrado.'),
+              if (players.isEmpty)
+                Text(
+                  context.l('No players found.', 'Nenhum jogador encontrado.'),
+                ),
               for (final player in players)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -247,7 +276,7 @@ StatsDTO _totals(MatchDTO match, List<PlayerDTO> players) {
   return StatsDTO.fromJson(metrics);
 }
 
-Map<String, String> _metrics(StatsDTO? s) {
+Map<String, String> _metrics(BuildContext context, StatsDTO? s) {
   final seconds = s?.courtSeconds ?? 0;
   final made =
       (s?.onePointers ?? 0) + (s?.twoPointers ?? 0) + (s?.threePointers ?? 0);
@@ -259,25 +288,38 @@ Map<String, String> _metrics(StatsDTO? s) {
   String ratio(int? hit, int? missed) =>
       '${hit ?? 0}/${(hit ?? 0) + (missed ?? 0)}';
   return {
-    'Tempo em quadra':
+    context.l('Court time', 'Tempo em quadra'):
         '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
-    'Pontos':
-        '${(s?.onePointers ?? 0) + 2 * (s?.twoPointers ?? 0) + 3 * (s?.threePointers ?? 0)}',
-    '1 ponto C/T': ratio(s?.onePointers, s?.missedOnePointers),
-    '2 pontos C/T': ratio(s?.twoPointers, s?.missedTwoPointers),
-    '3 pontos C/T': ratio(s?.threePointers, s?.missedThreePointers),
-    'Aproveitamento': attempted == 0
+    context.l(
+      'Points',
+      'Pontos',
+    ): '${(s?.onePointers ?? 0) + 2 * (s?.twoPointers ?? 0) + 3 * (s?.threePointers ?? 0)}',
+    context.l('1 point M/A', '1 ponto C/T'): ratio(
+      s?.onePointers,
+      s?.missedOnePointers,
+    ),
+    context.l('2 points M/A', '2 pontos C/T'): ratio(
+      s?.twoPointers,
+      s?.missedTwoPointers,
+    ),
+    context.l('3 points M/A', '3 pontos C/T'): ratio(
+      s?.threePointers,
+      s?.missedThreePointers,
+    ),
+    context.l('Shooting %', 'Aproveitamento'): attempted == 0
         ? '—'
         : '${(made * 100 / attempted).toStringAsFixed(1)}%',
-    'Rebotes ofensivos': '${s?.offensiveRebounds ?? 0}',
-    'Rebotes defensivos': '${s?.defensiveRebounds ?? 0}',
-    'Rebotes totais':
+    context.l('Offensive rebounds', 'Rebotes ofensivos'):
+        '${s?.offensiveRebounds ?? 0}',
+    context.l('Defensive rebounds', 'Rebotes defensivos'):
+        '${s?.defensiveRebounds ?? 0}',
+    context.l('Total rebounds', 'Rebotes totais'):
         '${(s?.offensiveRebounds ?? 0) + (s?.defensiveRebounds ?? 0)}',
-    'Assistências': '${s?.assists ?? 0}',
-    'Tocos': '${s?.blocks ?? 0}',
-    'Roubos': '${s?.steals ?? 0}',
-    'Perdas': '${s?.turnovers ?? 0}',
-    'Faltas': '${s?.fouls ?? 0}',
+    context.l('Assists', 'Assistências'): '${s?.assists ?? 0}',
+    context.l('Blocks', 'Tocos'): '${s?.blocks ?? 0}',
+    context.l('Steals', 'Roubos'): '${s?.steals ?? 0}',
+    context.l('Turnovers', 'Perdas'): '${s?.turnovers ?? 0}',
+    context.l('Fouls', 'Faltas'): '${s?.fouls ?? 0}',
   };
 }
 
@@ -327,16 +369,19 @@ class _TeamTableState extends State<_TeamTable> {
           onPressed: widget.players.isEmpty
               ? null
               : () => _report(context, widget.name, widget.players.length),
-          child: const Text('Relatório do time'),
+          child: Text(context.l('Team report', 'Relatório do time')),
         ),
       ],
     ),
     body: Column(
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.all(8),
           child: Text(
-            'C/T = convertidos/tentados. Deslize para ver todas as métricas.',
+            context.l(
+              'M/A = made/attempted. Swipe to see all statistics.',
+              'C/T = convertidos/tentados. Deslize para ver todas as métricas.',
+            ),
           ),
         ),
         Expanded(
@@ -360,8 +405,8 @@ class _TeamTableState extends State<_TeamTable> {
                   columnSpacing: 18,
                   dividerThickness: 0.5,
                   columns: [
-                    'Jogador',
-                    ..._metrics(null).keys,
+                    context.l('Player', 'Jogador'),
+                    ..._metrics(context, null).keys,
                   ].map((name) => DataColumn(label: Text(name))).toList(),
                   rows: [
                     for (final (index, player) in widget.players.indexed)
@@ -378,6 +423,7 @@ class _TeamTableState extends State<_TeamTable> {
                             ),
                           ),
                           ..._metrics(
+                            context,
                             _stats(widget.match, player),
                           ).values.map((value) => DataCell(Text(value))),
                         ],
@@ -385,8 +431,11 @@ class _TeamTableState extends State<_TeamTable> {
                     DataRow(
                       color: const WidgetStatePropertyAll(ScoutColors.selected),
                       cells: [
-                        const DataCell(Text('Total do time')),
+                        DataCell(
+                          Text(context.l('Team totals', 'Total do time')),
+                        ),
                         ..._metrics(
+                          context,
                           _totals(widget.match, widget.players),
                         ).values.map((value) => DataCell(Text(value))),
                       ],
@@ -424,11 +473,14 @@ class _PlayerStats extends StatelessWidget {
                   player.playerName,
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
-                subtitle: Text(player.teamName ?? 'Estatísticas da partida'),
+                subtitle: Text(
+                  player.teamName ??
+                      context.l('Match statistics', 'Estatísticas da partida'),
+                ),
               ),
             ),
             const SizedBox(height: 12),
-            for (final item in _metrics(_stats(match, player)).entries)
+            for (final item in _metrics(context, _stats(match, player)).entries)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Card(
@@ -448,7 +500,12 @@ class _PlayerStats extends StatelessWidget {
             const SizedBox(height: 8),
             FilledButton(
               onPressed: () => _report(context, player.playerName, 1),
-              child: const Text('Relatório do jogador · R\$ 2,00'),
+              child: Text(
+                context.l(
+                  'Player report · R\$ 2.00',
+                  'Relatório do jogador · R\$ 2,00',
+                ),
+              ),
             ),
           ],
         ),
@@ -464,14 +521,17 @@ Future<void> _report(
 ) => showDialog<void>(
   context: context,
   builder: (dialogContext) => AlertDialog(
-    title: Text('Relatório · $name'),
+    title: Text(context.l('Report · $name', 'Relatório · $name')),
     content: Text(
-      '$players × R\$ 2,00 = R\$ ${players * 2},00\n\nPrévia do preço. Nenhuma cobrança é realizada.',
+      context.l(
+        '$players × R\$ 2.00 = R\$ ${players * 2}.00\n\nPrice preview only.',
+        '$players × R\$ 2,00 = R\$ ${players * 2},00\n\nApenas uma prévia do preço.',
+      ),
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(dialogContext),
-        child: const Text('Fechar'),
+        child: Text(context.l('Close', 'Fechar')),
       ),
     ],
   ),

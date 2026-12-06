@@ -1,3 +1,4 @@
+import 'app_language.dart';
 import 'scout_theme.dart';
 import 'scout_scaffold.dart';
 import '../data/telemetry.dart';
@@ -72,7 +73,10 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
     // FIX: Show loading snackbar here as this method is now called *after* postFrameCallback
     PersistentSnackbar.show(
       context: context,
-      message: "Loading teams and players...",
+      message: context.l(
+        'Loading teams and players…',
+        'Carregando times e jogadores…',
+      ),
       backgroundColor: Colors.blueGrey.shade700,
       textColor: Colors.white,
       icon: Icons.hourglass_empty,
@@ -89,8 +93,11 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
         if (mounted) {
           PersistentSnackbar.show(
             context: context,
-            message: "You need at least two teams to start a match.",
-            actionLabel: "Create teams",
+            message: context.l(
+              'You need at least two teams to start a match.',
+              'Cadastre pelo menos dois times para iniciar a partida.',
+            ),
+            actionLabel: context.l('Create teams', 'Cadastrar times'),
             onActionPressed: () {
               Navigator.pop(context);
               Navigator.push(
@@ -127,7 +134,10 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
       if (mounted) {
         PersistentSnackbar.show(
           context: context,
-          message: "Error fetching teams and players. Try again.",
+          message: context.l(
+            'Could not load teams and players. Try again.',
+            'Não foi possível carregar times e jogadores. Tente novamente.',
+          ),
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
           icon: Icons.error_outline,
@@ -163,8 +173,10 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
     if (players.length < _getRequiredPlayersCount() && mounted) {
       PersistentSnackbar.show(
         context: context,
-        message:
-            "The team ${teams[isTeam1 ? team1Index : team2Index].abbreviation} has not enough players for a ${widget.gameMode}. Please, add more players.",
+        message: context.l(
+          '${teams[isTeam1 ? team1Index : team2Index].abbreviation} needs more players for ${widget.gameMode}.',
+          '${teams[isTeam1 ? team1Index : team2Index].abbreviation} precisa de mais jogadores para ${widget.gameMode}.',
+        ),
         backgroundColor: Colors.orange.shade700,
         textColor: Colors.white,
         icon: Icons.warning_amber_rounded,
@@ -200,7 +212,10 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
       if (mounted) {
         PersistentSnackbar.show(
           context: context,
-          message: "Please, select enough players for both teams.",
+          message: context.l(
+            'Select enough players for both teams.',
+            'Selecione a quantidade de jogadores para os dois times.',
+          ),
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
           icon: Icons.error_outline,
@@ -290,8 +305,8 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              const Text(
-                "Select player",
+              Text(
+                context.l('Select a player', 'Selecione um jogador'),
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
@@ -339,7 +354,10 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
                           ),
                         ),
                         subtitle: Text(
-                          "Jersey: ${player.jerseyNumber}",
+                          context.l(
+                            'Jersey ${player.jerseyNumber}',
+                            'Camisa ${player.jerseyNumber}',
+                          ),
                           style: const TextStyle(color: Colors.white70),
                         ),
                         trailing: isAlreadySelected
@@ -392,7 +410,10 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  child: const Text("Cancel", style: TextStyle(fontSize: 16)),
+                  child: Text(
+                    context.l('Cancel', 'Cancelar'),
+                    style: TextStyle(fontSize: 16),
+                  ),
                 ),
               ),
             ],
@@ -457,7 +478,7 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
           children: [
             IconButton(
               icon: const Icon(Icons.chevron_left_rounded),
-              tooltip: "Time anterior",
+              tooltip: context.l('Previous team', 'Time anterior'),
               onPressed: () => _changeTeam(false, isTeam1),
             ),
             Flexible(
@@ -480,14 +501,14 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
             ),
             IconButton(
               icon: const Icon(Icons.chevron_right_rounded),
-              tooltip: "Próximo time",
+              tooltip: context.l('Next team', 'Próximo time'),
               onPressed: () => _changeTeam(true, isTeam1),
             ),
           ],
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Titulares',
+        Text(
+          context.l('Starters', 'Titulares'),
           style: TextStyle(
             color: ScoutColors.muted,
             fontWeight: FontWeight.w700,
@@ -572,7 +593,12 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
   Widget build(BuildContext context) => ScoutScaffold(
     tab: ScoutTab.modes,
     appBar: AppBar(
-      title: Text('Configurar ${widget.gameMode.replaceAll('x', ' × ')}'),
+      title: Text(
+        context.l(
+          'Set up ${widget.gameMode.replaceAll('x', ' × ')}',
+          'Configurar ${widget.gameMode.replaceAll('x', ' × ')}',
+        ),
+      ),
     ),
     body: teams.length < 2
         ? const Center(child: CircularProgressIndicator())
@@ -600,7 +626,7 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
                                 _getRequiredPlayersCount()
                         ? _startGame
                         : null,
-                    child: const Text('Iniciar partida'),
+                    child: Text(context.l('Start match', 'Iniciar partida')),
                   ),
                 ],
               ),

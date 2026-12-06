@@ -1,3 +1,4 @@
+import 'app_language.dart';
 import 'scout_scaffold.dart';
 import 'dart:async';
 
@@ -22,7 +23,9 @@ class _DataSettingsState extends State<DataSettings> {
   @override
   Widget build(BuildContext context) => ScoutScaffold(
     tab: widget.tab,
-    appBar: AppBar(title: const Text('Dados e privacidade')),
+    appBar: AppBar(
+      title: Text(context.l('Settings and privacy', 'Dados e privacidade')),
+    ),
     body: FutureBuilder(
       future: _preferences,
       builder: (context, snapshot) {
@@ -31,12 +34,37 @@ class _DataSettingsState extends State<DataSettings> {
           return const Center(child: CircularProgressIndicator());
         return ListView(
           children: [
+            ListTile(
+              leading: const Icon(Icons.language),
+              title: Text(context.l('Language', 'Idioma')),
+              trailing: DropdownButton<String>(
+                value: Localizations.localeOf(context).languageCode,
+                items: const [
+                  DropdownMenuItem(value: 'en', child: Text('English')),
+                  DropdownMenuItem(value: 'pt', child: Text('Português')),
+                ],
+                onChanged: (code) {
+                  if (code != null) changeLanguage(context, code);
+                },
+              ),
+            ),
             SwitchListTile(
-              title: const Text('Compartilhar estatísticas das partidas'),
+              title: Text(
+                context.l(
+                  'Share match statistics',
+                  'Compartilhar estatísticas das partidas',
+                ),
+              ),
               subtitle: Text(
                 StatisticsSync.configured
-                    ? 'Envia placar e métricas por jogador ao abrir o app. Com permissão de localização, inclui a cidade. Nomes e números de camisa ficam no aparelho.'
-                    : 'O servidor de sincronização ainda não foi configurado nesta instalação.',
+                    ? context.l(
+                        'Sends scores and player statistics when the app opens. With location permission, it includes the city. Names and jersey numbers stay on this device.',
+                        'Envia placar e métricas por jogador ao abrir o app. Com permissão de localização, inclui a cidade. Nomes e números de camisa ficam no aparelho.',
+                      )
+                    : context.l(
+                        'The sync server has not been configured for this installation.',
+                        'O servidor de sincronização ainda não foi configurado nesta instalação.',
+                      ),
               ),
               value: prefs.getBool(StatisticsSync.preference) ?? false,
               onChanged: !StatisticsSync.configured
@@ -48,11 +76,22 @@ class _DataSettingsState extends State<DataSettings> {
                     },
             ),
             SwitchListTile(
-              title: const Text('Compartilhar diagnósticos de uso'),
+              title: Text(
+                context.l(
+                  'Share usage diagnostics',
+                  'Compartilhar diagnósticos de uso',
+                ),
+              ),
               subtitle: Text(
                 Telemetry.configured
-                    ? 'Envia eventos de navegação e diagnósticos de falhas ao Firebase.'
-                    : 'O Firebase ainda não foi configurado nesta instalação.',
+                    ? context.l(
+                        'Sends navigation events and crash diagnostics to Firebase.',
+                        'Envia eventos de navegação e diagnósticos de falhas ao Firebase.',
+                      )
+                    : context.l(
+                        'Firebase has not been configured for this installation.',
+                        'O Firebase ainda não foi configurado nesta instalação.',
+                      ),
               ),
               value: prefs.getBool(DataSettings.telemetryPreference) ?? false,
               onChanged: !Telemetry.configured

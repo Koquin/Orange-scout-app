@@ -2,9 +2,12 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/statistics_sync.dart';
+import 'data/local_store.dart';
+import 'view/app_language.dart';
 import 'data/telemetry.dart';
 import 'view/createTeamScreen.dart';
 import 'view/data_settings.dart';
@@ -41,22 +44,51 @@ Future<void> _initializeTelemetry() async {
   );
 }
 
-class OrangeScoutApp extends StatelessWidget {
+class OrangeScoutApp extends StatefulWidget {
   const OrangeScoutApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    title: 'Orange Scout',
-    theme: scoutTheme(),
-    home: const MainScreen(),
-    routes: {
-      '/main': (context) {
-        final tab = ModalRoute.of(context)?.settings.arguments;
-        return MainScreen(initialTab: tab is ScoutTab ? tab.index : 0);
-      },
-      '/history': (_) => const HistoryScreen(),
-      '/createTeam': (_) => const CreateTeamScreen(teamId: null),
+  State<OrangeScoutApp> createState() => _OrangeScoutAppState();
+}
+
+class _OrangeScoutAppState extends State<OrangeScoutApp> {
+  late final _initialLanguage = LocalStore.instance.readLanguage();
+  String? _currentLanguage;
+
+  Future<void> _changeLanguage(String code) async {
+    await LocalStore.instance.saveLanguage(code);
+    if (mounted) setState(() => _currentLanguage = code);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String?>(
+    future: _initialLanguage,
+    builder: (context, snapshot) {
+      final code = _currentLanguage ?? snapshot.data;
+      return AppLanguage(
+        change: _changeLanguage,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'Orange Scout',
+          theme: scoutTheme(),
+          supportedLocales: const [Locale('en'), Locale('pt', 'BR')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          locale: code == 'pt' ? const Locale('pt', 'BR') : const Locale('en'),
+          home: snapshot.connectionState != ConnectionState.done
+              ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+              : code == null
+              ? const LanguageSetup()
+              : const MainScreen(),
+          routes: {
+            '/main': (context) {
+              final tab = ModalRoute.of(context)?.settings.arguments;
+              return MainScreen(initialTab: tab is ScoutTab ? tab.index : 0);
+            },
+            '/history': (_) => const HistoryScreen(),
+            '/createTeam': (_) => const CreateTeamScreen(teamId: null),
+          },
+        ),
+      );
     },
   );
 }

@@ -1,3 +1,4 @@
+import 'app_language.dart';
 import 'scout_scaffold.dart';
 import '../data/telemetry.dart';
 import 'dart:io'; // Still needed for File.existsSync() but check its validity for web/other platforms
@@ -81,7 +82,10 @@ class _TeamsScreenState extends State<TeamsScreen> {
         Telemetry.instance.logEvent(name: 'no_teams_found_screen');
         PersistentSnackbar.show(
           context: context,
-          message: 'No team found. Create one!',
+          message: context.l(
+            'No teams yet. Create one to get started.',
+            'Nenhum time cadastrado. Crie um para começar.',
+          ),
           backgroundColor: Theme.of(
             context,
           ).colorScheme.primary, // Using theme color
@@ -104,7 +108,10 @@ class _TeamsScreenState extends State<TeamsScreen> {
       if (mounted) {
         PersistentSnackbar.show(
           context: context,
-          message: 'Error loading teams. Try again.',
+          message: context.l(
+            'Could not load teams. Try again.',
+            'Não foi possível carregar os times. Tente novamente.',
+          ),
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
           icon: Icons.error_outline,
@@ -132,7 +139,10 @@ class _TeamsScreenState extends State<TeamsScreen> {
       if (mounted) {
         PersistentSnackbar.show(
           context: context,
-          message: "Team list updated!",
+          message: context.l(
+            'Team list updated.',
+            'Lista de times atualizada.',
+          ),
           backgroundColor: Colors.blueGrey.shade700,
           textColor: Colors.white,
           icon: Icons.refresh,
@@ -160,7 +170,7 @@ class _TeamsScreenState extends State<TeamsScreen> {
       if (mounted) {
         PersistentSnackbar.show(
           context: context,
-          message: "Team created successfully. List updated.",
+          message: context.l('Team created.', 'Time cadastrado.'),
           backgroundColor: Colors.green.shade700,
           textColor: Colors.white,
           icon: Icons.check_circle_outline,
@@ -218,12 +228,12 @@ class _TeamsScreenState extends State<TeamsScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Times',
+                        context.l('Teams', 'Times'),
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                     ),
                     IconButton.filled(
-                      tooltip: 'Adicionar time',
+                      tooltip: context.l('Add team', 'Adicionar time'),
                       onPressed: _createTeam,
                       icon: const Icon(Icons.add_rounded),
                     ),
@@ -240,13 +250,22 @@ class _TeamsScreenState extends State<TeamsScreen> {
                 child: Center(
                   child: TextButton(
                     onPressed: _fetchTeams,
-                    child: const Text('Tentar carregar os times novamente'),
+                    child: Text(
+                      context.l(
+                        'Try loading teams again',
+                        'Tentar carregar os times novamente',
+                      ),
+                    ),
                   ),
                 ),
               )
             else if (_teams.isEmpty)
-              const SliverFillRemaining(
-                child: Center(child: Text('Nenhum time cadastrado.')),
+              SliverFillRemaining(
+                child: Center(
+                  child: Text(
+                    context.l('No teams yet.', 'Nenhum time cadastrado.'),
+                  ),
+                ),
               )
             else
               SliverPadding(

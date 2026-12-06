@@ -1,7 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orange_scout/dto/player_dto.dart';
+import 'package:orange_scout/dto/team_dto.dart';
+import 'package:orange_scout/view/gameScreen.dart';
 import 'package:orange_scout/view/scout_scaffold.dart';
 import 'package:orange_scout/view/scout_theme.dart';
 import 'package:orange_scout/view/selectGameScreen.dart';
@@ -33,7 +37,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nav-history')));
     await tester.pumpAndSettle();
     expect(find.text('Editar elenco'), findsNothing);
-    expect(find.text('Histórico'), findsOneWidget);
+    expect(find.text('History'), findsOneWidget);
   });
 
   testWidgets(
@@ -67,7 +71,7 @@ void main() {
     },
   );
 
-  testWidgets('os modos do Figma aparecem em cartões sem imagens de fundo', (
+  testWidgets('os modos do Figma aparecem em cartões com fotos de fundo', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(360, 640);
@@ -87,7 +91,73 @@ void main() {
     expect(find.text('5 × 5'), findsOneWidget);
     expect(find.text('3 × 3'), findsOneWidget);
     expect(find.text('1 × 1'), findsOneWidget);
-    expect(find.byType(Image), findsNothing);
+    expect(find.byType(Image), findsNWidgets(3));
+    final first = tester.getRect(find.byKey(const ValueKey('mode-5')));
+    final last = tester.getRect(find.byKey(const ValueKey('mode-1')));
+    final content = tester.getRect(find.byType(SelectGameScreen));
+    expect(first.height, 140);
+    expect(first.center.dx, content.center.dx);
+    expect((first.top + last.bottom) / 2, closeTo(content.center.dy, 1));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('live scoring fits in landscape without a navigation bar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(640, 280);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: scoutTheme(),
+        home: GameScreen(
+          team1: TeamDTO(id: 1, teamName: 'Home', abbreviation: 'HOM'),
+          team2: TeamDTO(id: 2, teamName: 'Away', abbreviation: 'AWY'),
+          startersTeam1: [
+            PlayerDTO(idPlayer: 1, playerName: 'Iago José', jerseyNumber: '22'),
+          ],
+          startersTeam2: [
+            PlayerDTO(idPlayer: 2, playerName: 'Li Silva', jerseyNumber: '33'),
+          ],
+          gameMode: '1x1',
+          initialPlayerStats: [],
+          userId: 1,
+          teamOneScore: 0,
+          teamTwoScore: 0,
+        ),
+      ),
+    );
+    for (final tab in ScoutTab.values) {
+      expect(find.byKey(ValueKey('nav-${tab.name}')), findsNothing);
+    }
+    await tester.tap(find.text('22'));
+    await tester.tap(find.byKey(const ValueKey('score-1')));
+    await tester.pump();
+    expect(find.text('1 point made\nIag J'), findsOneWidget);
+    await tester.tap(find.byTooltip('Options'));
+    await tester.pumpAndSettle();
+    expect(find.text('Finish match'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the navigation labels follow the configured locale', (
+    tester,
+  ) async {
+    Widget app(Locale locale) => MaterialApp(
+      locale: locale,
+      supportedLocales: const [Locale('en'), Locale('pt', 'BR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: scoutTheme(),
+      home: const ScoutScaffold(tab: ScoutTab.modes, body: SizedBox.expand()),
+    );
+
+    await tester.pumpWidget(app(const Locale('en')));
+    await tester.pumpAndSettle();
+    expect(find.text('Game modes'), findsOneWidget);
+    await tester.pumpWidget(app(const Locale('pt', 'BR')));
+    await tester.pumpAndSettle();
+    expect(find.text('Modos de jogo'), findsOneWidget);
   });
 }

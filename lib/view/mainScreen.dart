@@ -1,3 +1,4 @@
+import 'app_language.dart';
 import 'scout_scaffold.dart';
 import 'scout_theme.dart';
 import 'data_settings.dart';
@@ -75,12 +76,15 @@ class _MainScreenState extends State<MainScreen> {
       barrierDismissible: false,
       builder: (context) => AlertDialog(
         backgroundColor: ScoutColors.background,
-        title: const Text(
-          "Partida em andamento",
+        title: Text(
+          context.l('Match in progress', 'Partida em andamento'),
           style: TextStyle(color: Colors.white),
         ),
-        content: const Text(
-          "Deseja retomar a partida salva ou descartá-la?",
+        content: Text(
+          context.l(
+            'Would you like to resume or discard the saved match?',
+            'Deseja retomar a partida salva ou descartá-la?',
+          ),
           style: TextStyle(color: Colors.white70),
         ),
         actions: [
@@ -97,7 +101,7 @@ class _MainScreenState extends State<MainScreen> {
               if (success && mounted) {
                 PersistentSnackbar.show(
                   context: context,
-                  message: "Partida descartada.",
+                  message: context.l('Match discarded.', 'Partida descartada.'),
                   backgroundColor: Colors.green.shade700,
                   textColor: Colors.white,
                   icon: Icons.check_circle_outline,
@@ -105,15 +109,18 @@ class _MainScreenState extends State<MainScreen> {
               } else if (mounted) {
                 PersistentSnackbar.show(
                   context: context,
-                  message: "Não foi possível descartar a partida.",
+                  message: context.l(
+                    'Could not discard the match.',
+                    'Não foi possível descartar a partida.',
+                  ),
                   backgroundColor: Colors.red.shade700,
                   textColor: Colors.white,
                   icon: Icons.error_outline,
                 );
               }
             },
-            child: const Text(
-              "Descartar",
+            child: Text(
+              context.l('Discard', 'Descartar'),
               style: TextStyle(color: Colors.redAccent),
             ),
           ),
@@ -143,8 +150,8 @@ class _MainScreenState extends State<MainScreen> {
                 ),
               );
             },
-            child: const Text(
-              "Retomar",
+            child: Text(
+              context.l('Resume', 'Retomar'),
               style: TextStyle(color: Colors.greenAccent),
             ),
           ),
@@ -201,7 +208,7 @@ class _MainScreenState extends State<MainScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.settings, color: Colors.white),
-            tooltip: 'Dados e privacidade',
+            tooltip: context.l('Settings and privacy', 'Dados e privacidade'),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(

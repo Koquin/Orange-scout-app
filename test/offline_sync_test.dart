@@ -41,6 +41,12 @@ void main() {
       await temp.delete(recursive: true);
     });
     SharedPreferences.setMockInitialValues({StatisticsSync.preference: true});
+    expect(await LocalStore.instance.readLanguage(), isNull);
+    await LocalStore.instance.saveLanguage('pt');
+    expect(await LocalStore.instance.readLanguage(), 'pt');
+    await LocalStore.instance.saveLanguage('en');
+    expect(await LocalStore.instance.readLanguage(), 'en');
+
     final teams = TeamController();
     final players = PlayerController();
     final matches = MatchController();

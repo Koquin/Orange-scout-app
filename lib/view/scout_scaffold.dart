@@ -1,20 +1,28 @@
 import 'package:flutter/material.dart';
 
+import 'app_language.dart';
 import 'scout_theme.dart';
 
 enum ScoutTab {
   modes(
-    'Modos de jogo',
+    'Game modes',
     Icons.play_circle_outline_rounded,
     Icons.play_circle_filled_rounded,
   ),
-  teams('Times', Icons.groups_outlined, Icons.groups_rounded),
-  history('Histórico', Icons.history_rounded, Icons.history_rounded);
+  teams('Teams', Icons.groups_outlined, Icons.groups_rounded),
+  history('History', Icons.history_rounded, Icons.history_rounded);
 
   const ScoutTab(this.label, this.icon, this.selectedIcon);
   final String label;
   final IconData icon;
   final IconData selectedIcon;
+
+  String localizedLabel(BuildContext context) =>
+      context.l(label, switch (this) {
+        modes => 'Modos de jogo',
+        teams => 'Times',
+        history => 'Histórico',
+      });
 
   void open(BuildContext context) {
     Navigator.of(
@@ -113,7 +121,7 @@ class _Destination extends StatelessWidget {
     selected: selected,
     button: true,
     onTap: onTap,
-    label: tab.label,
+    label: tab.localizedLabel(context),
     excludeSemantics: true,
     child: InkWell(
       key: ValueKey('nav-${tab.name}'),
@@ -145,7 +153,7 @@ class _Destination extends StatelessWidget {
             SizedBox(width: compact ? 6 : 0, height: compact ? 0 : 4),
             Flexible(
               child: Text(
-                tab.label,
+                tab.localizedLabel(context),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

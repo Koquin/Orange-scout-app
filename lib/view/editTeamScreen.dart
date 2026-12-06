@@ -1,3 +1,4 @@
+import 'app_language.dart';
 import 'scout_theme.dart';
 import 'scout_scaffold.dart';
 import '../data/telemetry.dart';
@@ -118,7 +119,10 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       } else {
         PersistentSnackbar.show(
           context: context,
-          message: 'Failed to fetch team details or team not found.',
+          message: context.l(
+            'Could not load the team details.',
+            'Não foi possível carregar os dados do time.',
+          ),
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
           icon: Icons.error_outline,
@@ -162,7 +166,10 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       if (fetchedPlayers.isEmpty && mounted) {
         PersistentSnackbar.show(
           context: context,
-          message: 'No player found for this team, add some!',
+          message: context.l(
+            'No players on this team yet.',
+            'Este time ainda não tem jogadores.',
+          ),
           backgroundColor: Theme.of(context).colorScheme.primary,
           textColor: Theme.of(context).colorScheme.onPrimary,
           icon: Icons.info_outline,
@@ -182,7 +189,10 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       if (mounted) {
         PersistentSnackbar.show(
           context: context,
-          message: 'Error fetching players. Try again.',
+          message: context.l(
+            'Could not load players. Try again.',
+            'Não foi possível carregar os jogadores. Tente novamente.',
+          ),
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
           icon: Icons.error_outline,
@@ -213,7 +223,10 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       if (mounted) {
         PersistentSnackbar.show(
           context: context,
-          message: "Please, fill both fields (name and number).",
+          message: context.l(
+            'Enter the player\'s name and number.',
+            'Informe o nome e o número do jogador.',
+          ),
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
         );
@@ -237,7 +250,9 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       if (result.success) {
         PersistentSnackbar.show(
           context: context,
-          message: result.userMessage ?? "Player added successfully!",
+          message: result.userMessage == null
+              ? context.l('Player added.', 'Jogador cadastrado.')
+              : context.translateMessage(result.userMessage!),
           backgroundColor: Colors.green.shade700,
           textColor: Colors.white,
           icon: Icons.check_circle_outline,
@@ -246,7 +261,12 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       } else {
         PersistentSnackbar.show(
           context: context,
-          message: result.userMessage ?? 'Unknown error adding player.',
+          message: result.userMessage == null
+              ? context.l(
+                  'Could not add the player.',
+                  'Não foi possível cadastrar o jogador.',
+                )
+              : context.translateMessage(result.userMessage!),
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
           icon: Icons.error_outline,
@@ -266,7 +286,7 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       if (mounted) {
         PersistentSnackbar.show(
           context: context,
-          message: 'Error: Player ID not found to deletion.',
+          message: context.l('Player not found.', 'Jogador não encontrado.'),
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
         );
@@ -281,22 +301,30 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
     final bool? confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Confirm player deletion'),
-        content: const Text('Are you sure to delete this player?'),
+        title: Text(context.l('Delete player?', 'Excluir jogador?')),
+        content: Text(
+          context.l(
+            'Do you want to delete this player?',
+            'Deseja excluir este jogador?',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () {
               Telemetry.instance.logEvent(name: 'delete_player_canceled');
               Navigator.of(context).pop(false);
             },
-            child: const Text('Cancel'),
+            child: Text(context.l('Cancel', 'Cancelar')),
           ),
           TextButton(
             onPressed: () {
               Telemetry.instance.logEvent(name: 'delete_player_confirmed');
               Navigator.of(context).pop(true);
             },
-            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+            child: Text(
+              context.l('Delete', 'Excluir'),
+              style: TextStyle(color: Colors.red),
+            ),
           ),
         ],
       ),
@@ -314,7 +342,9 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       if (result.success) {
         PersistentSnackbar.show(
           context: context,
-          message: result.userMessage ?? "Player successfully deleted!",
+          message: result.userMessage == null
+              ? context.l('Player deleted.', 'Jogador excluído.')
+              : context.translateMessage(result.userMessage!),
           backgroundColor: Colors.green.shade700,
           textColor: Colors.white,
           icon: Icons.check_circle_outline,
@@ -323,7 +353,12 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       } else {
         PersistentSnackbar.show(
           context: context,
-          message: result.userMessage ?? 'Unknown error deleting player.',
+          message: result.userMessage == null
+              ? context.l(
+                  'Could not delete the player.',
+                  'Não foi possível excluir o jogador.',
+                )
+              : context.translateMessage(result.userMessage!),
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
           icon: Icons.error_outline,
@@ -342,7 +377,7 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       if (mounted) {
         PersistentSnackbar.show(
           context: context,
-          message: 'Error: Player ID not found to edit.',
+          message: context.l('Player not found.', 'Jogador não encontrado.'),
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
         );
@@ -366,7 +401,9 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       if (result.success) {
         PersistentSnackbar.show(
           context: context,
-          message: result.userMessage ?? "Jogador atualizado com sucesso!",
+          message: result.userMessage == null
+              ? context.l('Player updated.', 'Jogador atualizado com sucesso!')
+              : context.translateMessage(result.userMessage!),
           backgroundColor: Colors.green.shade700,
           textColor: Colors.white,
           icon: Icons.check_circle_outline,
@@ -375,7 +412,12 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       } else {
         PersistentSnackbar.show(
           context: context,
-          message: result.userMessage ?? 'Unknown error updating player.',
+          message: result.userMessage == null
+              ? context.l(
+                  'Could not update the player.',
+                  'Não foi possível atualizar o jogador.',
+                )
+              : context.translateMessage(result.userMessage!),
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
           icon: Icons.error_outline,
@@ -404,8 +446,8 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       builder: (context) {
         return AlertDialog(
           backgroundColor: Colors.grey[900],
-          title: const Text(
-            "Editar jogador",
+          title: Text(
+            context.l('Edit player', 'Editar jogador'),
             style: TextStyle(color: Colors.white),
           ),
           content: Column(
@@ -414,8 +456,8 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
               TextField(
                 controller: numberController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: "Jersey number",
+                decoration: InputDecoration(
+                  labelText: context.l('Jersey number', 'Número da camisa'),
                   labelStyle: TextStyle(color: Colors.white70),
                 ), // Localizado
                 style: const TextStyle(color: Colors.white),
@@ -425,8 +467,8 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
               ),
               TextField(
                 controller: nameController,
-                decoration: const InputDecoration(
-                  labelText: "Player name",
+                decoration: InputDecoration(
+                  labelText: context.l('Player name', 'Nome do jogador'),
                   labelStyle: TextStyle(color: Colors.white70),
                 ), // Localizado
                 style: const TextStyle(color: Colors.white),
@@ -435,7 +477,10 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
           ),
           actions: [
             TextButton(
-              child: const Text("Cancel", style: TextStyle(color: Colors.red)),
+              child: Text(
+                context.l('Cancel', 'Cancelar'),
+                style: TextStyle(color: Colors.red),
+              ),
               onPressed: () {
                 Telemetry.instance.logEvent(
                   name: 'edit_player_dialog_canceled',
@@ -444,7 +489,10 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
               },
             ),
             TextButton(
-              child: const Text("Save", style: TextStyle(color: Colors.green)),
+              child: Text(
+                context.l('Save', 'Salvar'),
+                style: TextStyle(color: Colors.green),
+              ),
               onPressed: () {
                 Telemetry.instance.logEvent(name: 'edit_player_dialog_saved');
                 // CORREÇÃO: Atualiza o PlayerDTO no estado local antes de chamar o backend
@@ -472,9 +520,12 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Confirm team deletion'),
-          content: const Text(
-            'Are you sure to delete this team ? This cannot be undone and all players will be deleted.',
+          title: Text(context.l('Delete team?', 'Excluir time?')),
+          content: Text(
+            context.l(
+              'Delete this team and all its players? This cannot be undone.',
+              'Excluir este time e todos os jogadores? A ação é permanente.',
+            ),
           ),
           actions: <Widget>[
             TextButton(
@@ -482,14 +533,17 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
                 Telemetry.instance.logEvent(name: 'delete_team_canceled');
                 Navigator.of(context).pop(false);
               },
-              child: const Text('Cancel'),
+              child: Text(context.l('Cancel', 'Cancelar')),
             ),
             TextButton(
               onPressed: () {
                 Telemetry.instance.logEvent(name: 'delete_team_confirmed');
                 Navigator.of(context).pop(true);
               },
-              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+              child: Text(
+                context.l('Delete', 'Excluir'),
+                style: TextStyle(color: Colors.red),
+              ),
             ),
           ],
         );
@@ -513,7 +567,9 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       if (result.success) {
         PersistentSnackbar.show(
           context: context,
-          message: result.userMessage ?? 'Team successfully deleted!',
+          message: result.userMessage == null
+              ? context.l('Team deleted.', 'Time excluído.')
+              : context.translateMessage(result.userMessage!),
           backgroundColor: Colors.green.shade700,
           textColor: Colors.white,
           icon: Icons.check_circle_outline,
@@ -525,7 +581,12 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       } else {
         PersistentSnackbar.show(
           context: context,
-          message: result.userMessage ?? 'Failed deleting team.',
+          message: result.userMessage == null
+              ? context.l(
+                  'Could not delete the team.',
+                  'Não foi possível excluir o time.',
+                )
+              : context.translateMessage(result.userMessage!),
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
           icon: Icons.error_outline,
@@ -567,8 +628,8 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
                   controller: numberController,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(
-                    hintText: "Nº",
+                  decoration: InputDecoration(
+                    hintText: context.l('No.', 'Nº'),
                     hintStyle: TextStyle(color: Colors.white54),
                     border: InputBorder.none,
                   ),
@@ -587,8 +648,8 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
                 child: TextField(
                   // Use TextField for inline editing
                   controller: nameController,
-                  decoration: const InputDecoration(
-                    hintText: "Nome", // Localizado
+                  decoration: InputDecoration(
+                    hintText: context.l('Name', 'Nome'), // Localizado
                     hintStyle: TextStyle(color: Colors.white54),
                     border: InputBorder.none,
                   ),
@@ -636,7 +697,7 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
-        subtitle: const Text('Jogador'),
+        subtitle: Text(context.l('Player', 'Jogador')),
         trailing: PopupMenuButton<String>(
           onSelected: (value) {
             Telemetry.instance.logEvent(
@@ -650,13 +711,13 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
             }
           },
           itemBuilder: (context) => [
-            const PopupMenuItem(
+            PopupMenuItem(
               value: 'edit',
-              child: Text("Editar jogador"),
+              child: Text(context.l('Edit player', 'Editar jogador')),
             ), // Localizado
-            const PopupMenuItem(
+            PopupMenuItem(
               value: 'delete',
-              child: Text("Excluir jogador"),
+              child: Text(context.l('Delete player', 'Excluir jogador')),
             ), // Localizado
           ],
           icon: const Icon(Icons.more_vert, color: Colors.white),
@@ -679,8 +740,8 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
             Telemetry.instance.logEvent(name: 'new_player_button_tapped');
             addNewPlayerRow();
           },
-          child: const Text(
-            "Adicionar jogador",
+          child: Text(
+            context.l('Add player', 'Adicionar jogador'),
             style: TextStyle(color: ScoutColors.accent),
           ),
         ),
@@ -694,7 +755,9 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
     return ScoutScaffold(
       tab: ScoutTab.teams,
       appBar: AppBar(
-        title: Text('Elenco'), // Título fixo para edição, ou pode ser TeamName
+        title: Text(
+          context.l('Roster', 'Elenco'),
+        ), // Título fixo para edição, ou pode ser TeamName
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () {
@@ -711,7 +774,7 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.edit, color: Colors.white, size: 28),
-            tooltip: 'Editar time', // Localizado
+            tooltip: context.l('Edit team', 'Editar time'), // Localizado
             onPressed: isLoading
                 ? null
                 : () async {
@@ -734,7 +797,10 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
                       if (mounted) {
                         PersistentSnackbar.show(
                           context: context,
-                          message: "Team details updated!",
+                          message: context.l(
+                            'Team updated.',
+                            'Time atualizado.',
+                          ),
                           backgroundColor: Colors.blueGrey.shade700,
                           textColor: Colors.white,
                           icon: Icons.refresh,
@@ -745,7 +811,7 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.delete, color: Colors.white, size: 28),
-            tooltip: 'Excluir time', // Localizado
+            tooltip: context.l('Delete team', 'Excluir time'), // Localizado
             onPressed: isLoading
                 ? null
                 : _deleteTeam, // Desabilita se estiver carregando
@@ -766,15 +832,18 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
-                      'Error fetching players.',
+                    Text(
+                      context.l(
+                        'Could not load players.',
+                        'Não foi possível carregar os jogadores.',
+                      ),
                       style: TextStyle(color: Colors.red, fontSize: 18),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 10),
                     ElevatedButton(
                       onPressed: _fetchPlayers,
-                      child: const Text('Try again'),
+                      child: Text(context.l('Try again', 'Tentar novamente')),
                     ),
                   ],
                 ),
@@ -788,7 +857,10 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
                     child: Text(
                       _teamNameController.text.isNotEmpty
                           ? _teamNameController.text
-                          : 'Fetching team name...',
+                          : context.l(
+                              'Loading team name…',
+                              'Carregando nome do time…',
+                            ),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(

@@ -11,23 +11,27 @@ class TeamOperationResult {
   final String? errorMessage;
   final String? userMessage;
 
-  TeamOperationResult(
-      {required this.success, this.errorMessage, this.userMessage});
+  TeamOperationResult({
+    required this.success,
+    this.errorMessage,
+    this.userMessage,
+  });
 }
 
 class TeamController {
   static TeamDTO _team(Map<String, Object?> row) => TeamDTO(
-        id: row['id'] as int,
-        teamName: row['name'] as String,
-        abbreviation: row['abbreviation'] as String,
-        logoPath: row['logo'] as String?,
-      );
+    id: row['id'] as int,
+    teamName: row['name'] as String,
+    abbreviation: row['abbreviation'] as String,
+    logoPath: row['logo'] as String?,
+  );
 
   Future<List<TeamDTO>> fetchUserTeams() async {
     final db = await LocalStore.instance.database;
-    return (await db.query('teams', orderBy: 'name COLLATE NOCASE'))
-        .map(_team)
-        .toList();
+    return (await db.query(
+      'teams',
+      orderBy: 'name COLLATE NOCASE',
+    )).map(_team).toList();
   }
 
   Future<TeamDTO?> fetchTeamDetails(int teamId) async {
@@ -42,14 +46,18 @@ class TeamController {
       final abbreviation = team.abbreviation.trim();
       if (name.isEmpty || abbreviation.isEmpty) {
         return TeamOperationResult(
-            success: false, userMessage: 'Informe nome e sigla.');
+          success: false,
+          userMessage: 'Enter a name and abbreviation.',
+        );
       }
       var logo = team.logoPath;
       if (logo != null && path.isAbsolute(logo)) {
         final dir = await getApplicationDocumentsDirectory();
         if (!path.isWithin(dir.path, logo)) {
-          final target = path.join(dir.path,
-              'logo_${LocalStore.newSyncId()}${path.extension(logo)}');
+          final target = path.join(
+            dir.path,
+            'logo_${LocalStore.newSyncId()}${path.extension(logo)}',
+          );
           logo = (await File(logo).copy(target)).path;
         }
       }
@@ -57,19 +65,26 @@ class TeamController {
       final values = {'name': name, 'abbreviation': abbreviation, 'logo': logo};
       final changed = team.id == null
           ? await db.insert('teams', values)
-          : await db
-              .update('teams', values, where: 'id = ?', whereArgs: [team.id]);
+          : await db.update(
+              'teams',
+              values,
+              where: 'id = ?',
+              whereArgs: [team.id],
+            );
       return TeamOperationResult(success: changed > 0);
     } catch (_) {
       return TeamOperationResult(
-          success: false, userMessage: 'Não foi possível salvar o time.');
+        success: false,
+        userMessage: 'Could not save the team.',
+      );
     }
   }
 
   Future<TeamOperationResult> deleteTeam(int teamId) async {
     final db = await LocalStore.instance.database;
     return TeamOperationResult(
-        success:
-            await db.delete('teams', where: 'id = ?', whereArgs: [teamId]) > 0);
+      success:
+          await db.delete('teams', where: 'id = ?', whereArgs: [teamId]) > 0,
+    );
   }
 }

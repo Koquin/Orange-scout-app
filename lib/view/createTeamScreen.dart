@@ -1,3 +1,4 @@
+import 'app_language.dart';
 import 'scout_theme.dart';
 import 'scout_scaffold.dart';
 import '../data/telemetry.dart';
@@ -131,7 +132,10 @@ class _CreateTeamScreenState extends State<CreateTeamScreen> {
         // Exibe erro se o time não for encontrado ou houver falha
         PersistentSnackbar.show(
           context: context,
-          message: 'Failed fetching team details or team not found.',
+          message: context.l(
+            'Failed fetching team details or team not found.',
+            'Não foi possível carregar o time.',
+          ),
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
           icon: Icons.error_outline,
@@ -158,7 +162,10 @@ class _CreateTeamScreenState extends State<CreateTeamScreen> {
       );
       PersistentSnackbar.show(
         context: context,
-        message: 'Please, fill all fields correctly.',
+        message: context.l(
+          'Please fill in all required fields.',
+          'Preencha todos os campos obrigatórios.',
+        ),
         backgroundColor: Colors.red.shade700,
         textColor: Colors.white,
         icon: Icons.error_outline,
@@ -195,7 +202,9 @@ class _CreateTeamScreenState extends State<CreateTeamScreen> {
       if (result.success) {
         PersistentSnackbar.show(
           context: context,
-          message: result.userMessage ?? "Team successfully saved!",
+          message: result.userMessage == null
+              ? context.l('Team saved.', 'Time salvo.')
+              : context.translateMessage(result.userMessage!),
           backgroundColor: Colors.green.shade700,
           textColor: Colors.white,
           icon: Icons.check_circle_outline,
@@ -212,7 +221,12 @@ class _CreateTeamScreenState extends State<CreateTeamScreen> {
         // Usa a userMessage do resultado para exibir a mensagem de erro
         PersistentSnackbar.show(
           context: context,
-          message: result.userMessage ?? 'Unknown error saving team.',
+          message: result.userMessage == null
+              ? context.l(
+                  'Could not save the team.',
+                  'Não foi possível salvar o time.',
+                )
+              : context.translateMessage(result.userMessage!),
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
           icon: Icons.error_outline,
@@ -252,7 +266,11 @@ class _CreateTeamScreenState extends State<CreateTeamScreen> {
     return ScoutScaffold(
       tab: ScoutTab.teams,
       appBar: AppBar(
-        title: Text(widget.teamId == null ? 'Cadastrar time' : 'Editar time'),
+        title: Text(
+          widget.teamId == null
+              ? context.l('Create team', 'Cadastrar time')
+              : context.l('Edit team', 'Editar time'),
+        ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () {
@@ -282,19 +300,28 @@ class _CreateTeamScreenState extends State<CreateTeamScreen> {
                           children: [
                             _buildTextField(
                               controller: _teamNameController,
-                              labelText: "Nome do time",
-                              hintText: "Nome completo",
+                              labelText: context.l('Team name', 'Nome do time'),
+                              hintText: context.l('Full name', 'Nome completo'),
                               maxLength:
                                   100, // Limite de caracteres conforme o DTO
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
-                                  return "Team name is required.";
+                                  return context.l(
+                                    'Team name is required.',
+                                    'Informe o nome do time.',
+                                  );
                                 }
                                 if (value.trim().length < 2) {
-                                  return "Team name must be at least 2 characters long.";
+                                  return context.l(
+                                    'Team name must be at least 2 characters long.',
+                                    'O nome do time deve ter pelo menos 2 caracteres.',
+                                  );
                                 }
                                 if (value.trim().length > 30) {
-                                  return "Team name have a limit of 30 characters.";
+                                  return context.l(
+                                    'Team name can have up to 30 characters.',
+                                    'O nome do time pode ter até 30 caracteres.',
+                                  );
                                 }
                                 return null;
                               },
@@ -302,17 +329,26 @@ class _CreateTeamScreenState extends State<CreateTeamScreen> {
                             const SizedBox(height: 16),
                             _buildTextField(
                               controller: _abbreviationController,
-                              labelText: "Sigla",
-                              hintText: "E.G: FLA, GSW, ORS",
+                              labelText: context.l('Abbreviation', 'Sigla'),
+                              hintText: context.l(
+                                'e.g. FLA, GSW, ORS',
+                                'Ex.: FLA, GSW, ORS',
+                              ),
                               maxLength:
                                   10, // Limite de caracteres conforme o DTO
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
-                                  return "Abbreviation is required.";
+                                  return context.l(
+                                    'Abbreviation is required.',
+                                    'Informe a sigla.',
+                                  );
                                 }
                                 if (value.trim().length < 2 ||
                                     value.trim().length > 3) {
-                                  return "Abbreviation must have 3 characters.";
+                                  return context.l(
+                                    'Abbreviation must have 2 or 3 characters.',
+                                    'A sigla deve ter 2 ou 3 caracteres.',
+                                  );
                                 }
                                 return null;
                               },
@@ -355,8 +391,11 @@ class _CreateTeamScreenState extends State<CreateTeamScreen> {
                                   )
                                 : Text(
                                     widget.teamId == null
-                                        ? 'Cadastrar time'
-                                        : 'Salvar',
+                                        ? context.l(
+                                            'Create team',
+                                            'Cadastrar time',
+                                          )
+                                        : context.l('Save', 'Salvar'),
                                   ),
                           ),
                           const SizedBox(width: 20),
@@ -370,7 +409,10 @@ class _CreateTeamScreenState extends State<CreateTeamScreen> {
                             child: IconButton(
                               onPressed: _pickImage,
                               icon: const Icon(Icons.file_upload_outlined),
-                              tooltip: "Selecionar escudo",
+                              tooltip: context.l(
+                                'Select team badge',
+                                'Selecionar escudo',
+                              ),
                             ),
                           ),
                         ],

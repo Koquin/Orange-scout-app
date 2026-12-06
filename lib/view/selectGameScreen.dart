@@ -1,3 +1,4 @@
+import 'app_language.dart';
 import 'scout_theme.dart';
 import '../data/telemetry.dart';
 import 'package:flutter/material.dart';
@@ -70,8 +71,11 @@ class _SelectGameScreenState extends State<SelectGameScreen> {
       Telemetry.instance.logEvent(name: 'teams_needed_snackbar_shown');
       PersistentSnackbar.show(
         context: context,
-        message: "Cadastre pelo menos dois times para iniciar uma partida.",
-        actionLabel: "Cadastrar times",
+        message: context.l(
+          'Create at least two teams to start a match.',
+          'Cadastre pelo menos dois times para iniciar uma partida.',
+        ),
+        actionLabel: context.l('Create teams', 'Cadastrar times'),
         onActionPressed: () {
           Navigator.push(
             context,
@@ -100,39 +104,74 @@ class _SelectGameScreenState extends State<SelectGameScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 440),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: constraints.maxHeight),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _modeCard(5, 'five'),
+                  const SizedBox(height: 12),
+                  _modeCard(3, 'three'),
+                  const SizedBox(height: 12),
+                  _modeCard(1, 'one'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _modeCard(int size, String photo) => Card(
+    margin: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    child: SizedBox(
+      height: 140,
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          for (final size in [5, 3, 1])
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Card(
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  key: ValueKey('mode-$size'),
-                  onTap: _opening
-                      ? null
-                      : () => _handleNavigation('${size}x$size'),
-                  child: SizedBox(
-                    height: 88,
-                    child: Center(
-                      child: Text(
-                        '$size × $size',
-                        style: const TextStyle(
-                          color: ScoutColors.text,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 44,
-                          letterSpacing: 1,
-                        ),
-                      ),
-                    ),
+          Image.asset(
+            'assets/images/mode-$photo.webp',
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x50201629), Color(0xB8201629)],
+              ),
+            ),
+          ),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: ValueKey('mode-$size'),
+              onTap: _opening ? null : () => _handleNavigation('${size}x$size'),
+              child: Center(
+                child: Text(
+                  '$size × $size',
+                  style: const TextStyle(
+                    color: ScoutColors.text,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 50,
+                    letterSpacing: 2,
+                    shadows: [Shadow(color: Colors.black87, blurRadius: 12)],
                   ),
                 ),
               ),
             ),
+          ),
         ],
       ),
     ),

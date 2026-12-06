@@ -8,8 +8,11 @@ environment:
   sdk: ^3.12.0
 
 dependencies:
+  characters: ^1.4.0
   flutter_screenutil: ^5.9.1
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   firebase_core: 4.2.1
   firebase_analytics: 12.0.4
@@ -34,6 +37,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/images/mode-five.webp
+    - assets/images/mode-three.webp
+    - assets/images/mode-one.webp
     - assets/images/LegendsImage.png
     - assets/images/Legends.png
     - assets/images/3PointActionIcon.png

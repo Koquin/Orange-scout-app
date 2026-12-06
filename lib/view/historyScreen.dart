@@ -1,3 +1,4 @@
+import 'app_language.dart';
 import 'scout_theme.dart';
 import 'scout_scaffold.dart';
 import '../data/telemetry.dart';
@@ -78,7 +79,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
         Telemetry.instance.logEvent(name: 'no_matches_found_history_screen');
         PersistentSnackbar.show(
           context: context,
-          message: 'No match found in your history.',
+          message: context.l(
+            'No matches in your history yet.',
+            'Ainda não há partidas no histórico.',
+          ),
           backgroundColor: Theme.of(
             context,
           ).colorScheme.primary, // Using theme color
@@ -101,7 +105,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
       if (mounted) {
         PersistentSnackbar.show(
           context: context,
-          message: 'Error loading match history. Tentar novamente',
+          message: context.l(
+            'Could not load match history. Try again.',
+            'Não foi possível carregar o histórico. Tente novamente.',
+          ),
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
           icon: Icons.error_outline,
@@ -125,7 +132,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (!success && mounted) {
       PersistentSnackbar.show(
         context: context,
-        message: 'Could not open match location.',
+        message: context.l(
+          'Could not open match location.',
+          'Não foi possível abrir a localização da partida.',
+        ),
         backgroundColor: Colors.red.shade700,
         textColor: Colors.white,
         icon: Icons.error_outline,
@@ -145,17 +155,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Excluir partida?'),
-          content: const Text('A partida será removida do histórico local.'),
+          title: Text(context.l('Delete match?', 'Excluir partida?')),
+          content: Text(
+            context.l(
+              'This match will be removed from the local history.',
+              'A partida será removida do histórico local.',
+            ),
+          ),
           actions: <Widget>[
             TextButton(
-              child: const Text('Cancelar'),
+              child: Text(context.l('Cancel', 'Cancelar')),
               onPressed: () {
                 Navigator.of(context).pop(false);
               },
             ),
             TextButton(
-              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+              child: Text(
+                context.l('Delete', 'Excluir'),
+                style: TextStyle(color: Colors.red),
+              ),
               onPressed: () {
                 Navigator.of(context).pop(true);
               },
@@ -170,7 +188,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       if (success && mounted) {
         PersistentSnackbar.show(
           context: context,
-          message: 'Match deleted successfully!',
+          message: context.l('Match deleted.', 'Partida excluída.'),
           backgroundColor: Colors.green.shade700,
           textColor: Colors.white,
           icon: Icons.check_circle_outline,
@@ -179,7 +197,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
       } else if (mounted) {
         PersistentSnackbar.show(
           context: context,
-          message: 'Failed to delete match. Try Again.',
+          message: context.l(
+            'Could not delete the match. Try again.',
+            'Não foi possível excluir a partida. Tente novamente.',
+          ),
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
           icon: Icons.error_outline,
@@ -192,7 +213,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget build(BuildContext context) {
     return ScoutScaffold(
       tab: widget.embedded ? null : ScoutTab.history,
-      appBar: widget.embedded ? null : AppBar(title: const Text("Histórico")),
+      appBar: widget.embedded
+          ? null
+          : AppBar(title: Text(context.l('History', 'Histórico'))),
       body: Container(
         width: double.infinity,
         height: double.infinity,
@@ -209,15 +232,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Text(
-                            'Error loading match history or no match found.',
-                            style: TextStyle(color: Colors.white, fontSize: 16),
+                          Text(
+                            context.l(
+                              'Could not load match history.',
+                              'Não foi possível carregar o histórico de partidas.',
+                            ),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                            ),
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 10),
                           ElevatedButton(
                             onPressed: _fetchMatches,
-                            child: const Text('Tentar novamente'),
+                            child: Text(
+                              context.l('Try again', 'Tentar novamente'),
+                            ),
                           ),
                         ],
                       ),
@@ -256,7 +287,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                     Icons.bar_chart_rounded,
                                     color: ScoutColors.accent,
                                   ),
-                                  tooltip: 'Ver estatísticas',
+                                  tooltip: context.l(
+                                    'View statistics',
+                                    'Ver estatísticas',
+                                  ),
                                   onPressed: match.idMatch == null
                                       ? null
                                       : () {
@@ -314,7 +348,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   ),
                                 ),
                                 PopupMenuButton<String>(
-                                  tooltip: 'Opções da partida',
+                                  tooltip: context.l(
+                                    'Match options',
+                                    'Opções da partida',
+                                  ),
                                   onSelected: (action) {
                                     if (action == 'location') {
                                       _openMatchLocationOnMaps(match.location!);
@@ -324,13 +361,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   },
                                   itemBuilder: (_) => [
                                     if (match.location?.id != null)
-                                      const PopupMenuItem(
+                                      PopupMenuItem(
                                         value: 'location',
-                                        child: Text('Ver localização'),
+                                        child: Text(
+                                          context.l(
+                                            'View location',
+                                            'Ver localização',
+                                          ),
+                                        ),
                                       ),
-                                    const PopupMenuItem(
+                                    PopupMenuItem(
                                       value: 'delete',
-                                      child: Text('Excluir partida'),
+                                      child: Text(
+                                        context.l(
+                                          'Delete match',
+                                          'Excluir partida',
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
