@@ -17,7 +17,6 @@ import 'package:orange_scout/dto/stats_dto.dart';
 import 'package:orange_scout/dto/team_dto.dart';
 
 // Import your controllers
-import 'package:orange_scout/controller/location_controller.dart';
 import 'package:orange_scout/controller/match_controller.dart';
 import 'package:orange_scout/controller/player_controller.dart';
 import 'package:orange_scout/util/persistent_snackbar.dart';
@@ -90,6 +89,7 @@ class GameScreen extends StatefulWidget {
   final int? matchId; // Nullable for new matches
   final int teamOneScore;
   final int teamTwoScore;
+  final Future<LocationDTO?>? matchLocation;
 
   const GameScreen({
     super.key,
@@ -103,6 +103,7 @@ class GameScreen extends StatefulWidget {
     this.matchId,
     required this.teamOneScore,
     required this.teamTwoScore,
+    this.matchLocation,
   });
 
   @override
@@ -110,7 +111,6 @@ class GameScreen extends StatefulWidget {
 }
 
 class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
-  final LocationController _locationController = LocationController();
   final MatchController _matchController = MatchController();
   final PlayerController _playerController = PlayerController();
 
@@ -130,6 +130,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   bool _finishing = false;
   bool _discarded = false;
   bool _clockPaused = false;
+  LocationDTO? _matchLocation;
 
   int teamOneScore = 0;
   int teamTwoScore = 0;
@@ -168,6 +169,18 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       (_) => _saveMatchProgress(isFinished: false),
     );
     unawaited(_saveMatchProgress(isFinished: false));
+    unawaited(_captureMatchLocation());
+  }
+
+  Future<void> _captureMatchLocation() async {
+    try {
+      final location = await widget.matchLocation;
+      if (!mounted || _discarded || location == null) return;
+      _matchLocation = location;
+      if (!_finishing) unawaited(_saveMatchProgress(isFinished: false));
+    } catch (_) {
+      // A location fix is optional for a match.
+    }
   }
 
   void _initializePlayerStats() {
@@ -397,14 +410,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final startersTwo = List<PlayerDTO>.of(widget.startersTeam2);
     _pendingSave = _pendingSave.then((_) async {
       if (_discarded) return;
-      LocationDTO? location;
-      if (isFinished) {
-        try {
-          location = await _locationController.getCurrentLocationData();
-        } catch (_) {
-          // Finishing a match never requires location access.
-        }
-      }
       try {
         final id = await _matchController.saveOrUpdateMatch(
           MatchDTO(
@@ -418,7 +423,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             startersTeam2: startersTwo,
             gameMode: widget.gameMode,
             stats: stats,
-            location: location,
+            location: _matchLocation,
             finished: isFinished,
           ),
         );

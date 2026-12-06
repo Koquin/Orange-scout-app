@@ -82,8 +82,8 @@ class _DataSettingsState extends State<DataSettings> {
               subtitle: Text(
                 StatisticsSync.configured
                     ? context.l(
-                        'Sends scores and player statistics when the app opens. With location permission, it includes the city. Names and jersey numbers stay on this device.',
-                        'Envia placar e métricas por jogador ao abrir o app. Com permissão de localização, inclui a cidade. Nomes e números de camisa ficam no aparelho.',
+                        'Sends scores and player statistics when the app opens. With location permission, it includes the city. This sync excludes names and jersey numbers.',
+                        'Envia placar e métricas por jogador ao abrir o app. Com permissão de localização, inclui a cidade. Essa sincronização omite nomes e números de camisa.',
                       )
                     : context.l(
                         'The sync server has not been configured for this installation.',

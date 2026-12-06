@@ -1,3 +1,4 @@
+import '../controller/location_controller.dart';
 import 'app_language.dart';
 import 'scout_theme.dart';
 import 'scout_scaffold.dart';
@@ -200,7 +201,10 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
   }
 
   /// Starts the game, navigating to GameScreen.
-  void _startGame() {
+  bool _starting = false;
+
+  Future<void> _startGame() async {
+    if (_starting) return;
     Telemetry.instance.logEvent(
       name: 'start_game_button_pressed',
       parameters: {'game_mode': widget.gameMode},
@@ -229,6 +233,11 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
       return;
     }
 
+    setState(() => _starting = true);
+    final locations = LocationController();
+    final allowed = await locations.requestMatchPermission();
+    if (!mounted) return;
+    final matchLocation = allowed ? locations.getCurrentLocationData() : null;
     final List<StatsDTO> initialStatsForGameScreen = [];
 
     Navigator.pushReplacement(
@@ -236,6 +245,7 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
       MaterialPageRoute(
         builder: (context) => GameScreen(
           userId: 0,
+          matchLocation: matchLocation,
           matchId: null,
           teamOneScore: 0,
           teamTwoScore: 0,
@@ -623,7 +633,8 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
                         selectedPlayersTeam1.length ==
                                 _getRequiredPlayersCount() &&
                             selectedPlayersTeam2.length ==
-                                _getRequiredPlayersCount()
+                                _getRequiredPlayersCount() &&
+                            !_starting
                         ? _startGame
                         : null,
                     child: Text(context.l('Start match', 'Iniciar partida')),

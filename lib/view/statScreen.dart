@@ -1,6 +1,7 @@
 import 'app_language.dart';
 import 'scout_theme.dart';
 import 'scout_scaffold.dart';
+import 'team_report_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -122,6 +123,7 @@ class _StatsScreenState extends State<StatsScreen> {
                             builder: (_) => _TeamTable(
                               match: match,
                               name: team.teamName,
+                              isHome: team.id == match.teamOne.id,
                               players: roster
                                   .where((p) => p.teamId == team.id)
                                   .toList(),
@@ -327,10 +329,12 @@ class _TeamTable extends StatefulWidget {
   const _TeamTable({
     required this.match,
     required this.name,
+    required this.isHome,
     required this.players,
   });
   final MatchDTO match;
   final String name;
+  final bool isHome;
   final List<PlayerDTO> players;
 
   @override
@@ -339,6 +343,9 @@ class _TeamTable extends StatefulWidget {
 
 class _TeamTableState extends State<_TeamTable> {
   final _horizontal = ScrollController();
+  late final _statsByPlayer = {
+    for (final stat in widget.match.stats) stat.playerId: stat.toJson(),
+  };
 
   @override
   void initState() {
@@ -359,6 +366,67 @@ class _TeamTableState extends State<_TeamTable> {
     super.dispose();
   }
 
+  Future<void> _openTeamReport() async {
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          context.l('Generate team report', 'Gerar relatório do time'),
+        ),
+        content: Text(
+          context.l(
+            'The score, jersey numbers and match statistics will be sent to the report server and OpenAI to generate the analysis.',
+            'O placar, os números das camisas e as estatísticas da partida serão enviados ao servidor de relatórios e à OpenAI para gerar a análise.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.l('Cancel', 'Cancelar')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(context.l('Generate report', 'Gerar relatório')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || accepted != true) return;
+    final match = widget.match;
+    final teamScore = widget.isHome ? match.teamOneScore : match.teamTwoScore;
+    final opponentScore = widget.isHome
+        ? match.teamTwoScore
+        : match.teamOneScore;
+    final payload = <String, Object>{
+      'locale': Localizations.localeOf(context).languageCode == 'pt'
+          ? 'pt-BR'
+          : 'en',
+      'mode': match.gameMode,
+      'teamScore': teamScore,
+      'opponentScore': opponentScore,
+      'players': [
+        for (final player in widget.players)
+          {
+            'jersey': player.jerseyNumber,
+            'stats': {
+              for (final metric in StatsDTO.metricNames)
+                metric: _statsByPlayer[player.idPlayer]?[metric] ?? 0,
+            },
+          },
+      ],
+    };
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TeamReportScreen(
+          team: widget.name,
+          matchDetails:
+              '${match.matchDate}  ·  ${match.gameMode}  ·  $teamScore × $opponentScore',
+          payload: payload,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ScoutScaffold(
     tab: ScoutTab.history,
@@ -366,9 +434,9 @@ class _TeamTableState extends State<_TeamTable> {
       title: Text(widget.name),
       actions: [
         TextButton(
-          onPressed: widget.players.isEmpty
+          onPressed: widget.players.isEmpty || !widget.match.finished
               ? null
-              : () => _report(context, widget.name, widget.players.length),
+              : _openTeamReport,
           child: Text(context.l('Team report', 'Relatório do time')),
         ),
       ],

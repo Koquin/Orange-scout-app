@@ -1,3 +1,4 @@
+import '../controller/location_controller.dart';
 import 'app_language.dart';
 import 'scout_scaffold.dart';
 import 'scout_theme.dart';
@@ -125,17 +126,26 @@ class _MainScreenState extends State<MainScreen> {
             ),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               Telemetry.instance.logEvent(
                 name: 'unfinished_match_dialog_continue',
               );
               Navigator.of(context).pop();
+              final locations = LocationController();
+              final allowed =
+                  lastMatch.location == null &&
+                  await locations.requestMatchPermission();
+              if (!mounted) return;
+              final matchLocation = allowed
+                  ? locations.getCurrentLocationData()
+                  : null;
 
               // Navigate to GameScreen with loaded data
               Navigator.pushReplacement(
-                context,
+                this.context,
                 MaterialPageRoute(
                   builder: (context) => GameScreen(
+                    matchLocation: matchLocation,
                     teamOneScore: lastMatch.teamOneScore,
                     teamTwoScore: lastMatch.teamTwoScore,
                     userId: 0, // Assumindo que userId nunca será nulo aqui
