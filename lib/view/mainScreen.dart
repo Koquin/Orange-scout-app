@@ -1,3 +1,5 @@
+import 'scout_scaffold.dart';
+import 'scout_theme.dart';
 import 'data_settings.dart';
 import '../data/telemetry.dart';
 import 'package:flutter/material.dart';
@@ -43,7 +45,8 @@ class _MainScreenState extends State<MainScreen> {
         screenName: 'MainScreen',
         screenClass: 'MainScreenState',
       );
-      _checkLastUnfinishedMatch();
+      if (_selectedIndex == ScoutTab.modes.index && mounted)
+        _checkLastUnfinishedMatch();
     });
   }
 
@@ -53,7 +56,9 @@ class _MainScreenState extends State<MainScreen> {
     final MatchDTO? lastMatch = await _matchController
         .checkLastUnfinishedMatch();
 
-    if (mounted && lastMatch != null) {
+    if (mounted &&
+        _selectedIndex == ScoutTab.modes.index &&
+        lastMatch != null) {
       Telemetry.instance.logEvent(name: 'unfinished_match_dialog_shown');
       _showLastMatchDialog(lastMatch);
     } else {
@@ -69,7 +74,7 @@ class _MainScreenState extends State<MainScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF3A2E2E),
+        backgroundColor: ScoutColors.background,
         title: const Text(
           "Partida em andamento",
           style: TextStyle(color: Colors.white),
@@ -150,9 +155,9 @@ class _MainScreenState extends State<MainScreen> {
 
   /// Handles tap events on the bottom navigation bar.
   void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+    if (_selectedIndex == index) return;
+    setState(() => _selectedIndex = index);
+    if (index == ScoutTab.modes.index) _checkLastUnfinishedMatch();
     Telemetry.instance.logEvent(
       name: 'bottom_nav_item_tapped',
       parameters: {'index': index},
@@ -165,9 +170,9 @@ class _MainScreenState extends State<MainScreen> {
       case 0:
         return const SelectGameScreen();
       case 1:
-        return const TeamsScreen();
+        return const TeamsScreen(embedded: true);
       case 2:
-        return const HistoryScreen();
+        return const HistoryScreen(embedded: true);
       default:
         return Container();
     }
@@ -177,69 +182,37 @@ class _MainScreenState extends State<MainScreen> {
   Widget build(BuildContext context) {
     _setPortraitOrientation();
 
-    return Scaffold(
+    return ScoutScaffold(
+      tab: ScoutTab.values[_selectedIndex],
+      onTabSelected: (tab) => _onItemTapped(tab.index),
       appBar: AppBar(
         automaticallyImplyLeading: false,
         centerTitle: true,
         title: const Text(
-          "Orange Scout",
-          style: TextStyle(color: Colors.white),
+          "ORANGE SCOUT",
+          style: TextStyle(
+            color: ScoutColors.accent,
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.5,
+          ),
         ),
-        backgroundColor: const Color(0xFF3A2E2E),
+        backgroundColor: ScoutColors.background,
         actions: [
           IconButton(
             icon: const Icon(Icons.settings, color: Colors.white),
             tooltip: 'Dados e privacidade',
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const DataSettings()),
+              MaterialPageRoute(
+                builder: (_) =>
+                    DataSettings(tab: ScoutTab.values[_selectedIndex]),
+              ),
             ),
           ),
         ],
       ),
       body: _getSelectedPage(),
-      bottomNavigationBar: BottomNavigationBar(
-        backgroundColor: const Color(0xFF3A2E2E),
-        selectedItemColor: Colors.orange,
-        unselectedItemColor: Colors.white,
-        type: BottomNavigationBarType.fixed,
-        showSelectedLabels: false,
-        showUnselectedLabels: false,
-        currentIndex: _selectedIndex,
-        onTap: _onItemTapped,
-        items: [
-          BottomNavigationBarItem(
-            icon: Image.asset(
-              _selectedIndex == 0
-                  ? 'assets/images/StartGameButtonIconSelected.png'
-                  : 'assets/images/StartGameButtonIcon.png',
-              width: 80,
-              height: 80,
-            ),
-            label: 'Start game',
-          ),
-          BottomNavigationBarItem(
-            icon: Image.asset(
-              _selectedIndex == 1
-                  ? 'assets/images/TeamsSelectedButtonIcon.png'
-                  : 'assets/images/TeamsButtonIcon.png',
-              width: 80,
-              height: 80,
-            ),
-            label: 'Teams',
-          ),
-          BottomNavigationBarItem(
-            icon: Image.asset(
-              _selectedIndex == 2
-                  ? 'assets/images/HistoryButtonIconSelected.png'
-                  : 'assets/images/HistoryButtonIcon.png',
-              width: 80,
-              height: 80,
-            ),
-            label: 'History',
-          ),
-        ],
-      ),
     );
   }
 

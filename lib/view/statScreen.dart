@@ -1,3 +1,5 @@
+import 'scout_theme.dart';
+import 'scout_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -19,10 +21,17 @@ class _StatsScreenState extends State<StatsScreen> {
   late Future<MatchDTO?> _match = MatchController().getMatchById(
     widget.matchId,
   );
-  String _query = '';
+  final _search = TextEditingController();
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ScoutScaffold(
+    tab: ScoutTab.history,
     appBar: AppBar(title: const Text('Estatísticas da partida')),
     body: FutureBuilder(
       future: _match,
@@ -42,79 +51,179 @@ class _StatsScreenState extends State<StatsScreen> {
           );
         }
         final roster = _roster(match);
-        final query = _query.trim().toLowerCase();
-        final results = roster.where(
-          (player) =>
-              query.isEmpty ||
-              player.playerName.toLowerCase().contains(query) ||
-              player.jerseyNumber.contains(query),
+        void openPlayers(String query) => Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => _PlayerSearch(match: match, initialQuery: query),
+          ),
         );
-        return ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              '${match.teamOne.teamName} ${match.teamOneScore} × ${match.teamTwoScore} ${match.teamTwo.teamName}',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            Text('${match.gameMode} · ${match.matchDate}'),
-            if (match.location != null)
-              TextButton.icon(
-                onPressed: () => LocationController().openMatchLocationOnMaps(
-                  widget.matchId,
+        final search = _search;
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 540),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(18, 4, 18, 20),
+              children: [
+                Text(
+                  '${match.teamOne.teamName}  ${match.teamOneScore} × ${match.teamTwoScore}  ${match.teamTwo.teamName}',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
-                icon: const Icon(Icons.location_on),
-                label: Text(match.location!.venueName),
-              ),
-            for (final team in [match.teamOne, match.teamTwo])
-              ListTile(
-                leading: const Icon(Icons.table_chart),
-                title: Text('Estatísticas do time · ${team.teamName}'),
-                subtitle: const Text(
-                  'Tabela em paisagem · titulares e reservas',
+                const SizedBox(height: 4),
+                Text(
+                  '${match.gameMode.replaceAll('x', ' × ')} · ${match.matchDate}',
+                  style: const TextStyle(color: ScoutColors.muted),
                 ),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => _TeamTable(
-                      match: match,
-                      name: team.teamName,
-                      players: roster
-                          .where((p) => p.teamId == team.id)
-                          .toList(),
+                if (match.location != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => LocationController()
+                          .openMatchLocationOnMaps(widget.matchId),
+                      icon: const Icon(Icons.location_on_outlined),
+                      label: Text(match.location!.venueName),
                     ),
                   ),
-                ),
-              ),
-            const Padding(
-              padding: EdgeInsets.only(top: 14),
-              child: Text('Estatísticas de jogador'),
-            ),
-            TextField(
-              decoration: const InputDecoration(
-                labelText: 'Procurar por nome ou camisa',
-                prefixIcon: Icon(Icons.search),
-              ),
-              onChanged: (value) => setState(() => _query = value),
-            ),
-            if (results.isEmpty)
-              const ListTile(title: Text('Nenhum jogador encontrado.')),
-            for (final player in results)
-              ListTile(
-                title: Text('#${player.jerseyNumber} · ${player.playerName}'),
-                subtitle: Text(player.teamName ?? ''),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => _PlayerStats(match: match, player: player),
+                const SizedBox(height: 16),
+                for (final team in [match.teamOne, match.teamTwo])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Card(
+                      child: ListTile(
+                        title: const Text(
+                          'Estatísticas do time',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text('${team.teamName} · Tabela em paisagem'),
+                        trailing: const Icon(
+                          Icons.chevron_right,
+                          color: ScoutColors.accent,
+                        ),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => _TeamTable(
+                              match: match,
+                              name: team.teamName,
+                              players: roster
+                                  .where((p) => p.teamId == team.id)
+                                  .toList(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
+                const SizedBox(height: 16),
+                Text(
+                  'Estatísticas de jogador',
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-              ),
-          ],
+                const SizedBox(height: 8),
+                TextField(
+                  controller: search,
+                  decoration: const InputDecoration(
+                    labelText: 'Procurar jogador',
+                    hintText: 'Nome ou número da camisa',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: openPlayers,
+                ),
+                const SizedBox(height: 10),
+                FilledButton(
+                  onPressed: () => openPlayers(search.text),
+                  child: const Text('Estatísticas de jogador'),
+                ),
+              ],
+            ),
+          ),
         );
       },
     ),
   );
+}
+
+class _PlayerSearch extends StatefulWidget {
+  const _PlayerSearch({required this.match, required this.initialQuery});
+
+  final MatchDTO match;
+  final String initialQuery;
+
+  @override
+  State<_PlayerSearch> createState() => _PlayerSearchState();
+}
+
+class _PlayerSearchState extends State<_PlayerSearch> {
+  late final _search = TextEditingController(text: widget.initialQuery);
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _search.text.trim().toLowerCase();
+    final players = _roster(widget.match)
+        .where(
+          (player) =>
+              player.playerName.toLowerCase().contains(query) ||
+              player.jerseyNumber.contains(query),
+        )
+        .toList();
+    return ScoutScaffold(
+      tab: ScoutTab.history,
+      appBar: AppBar(title: const Text('Procurar jogador')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 540),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
+            children: [
+              TextField(
+                controller: _search,
+                decoration: const InputDecoration(
+                  labelText: 'Nome ou número da camisa',
+                  prefixIcon: Icon(Icons.search),
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 16),
+              if (players.isEmpty) const Text('Nenhum jogador encontrado.'),
+              for (final player in players)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Card(
+                    child: ListTile(
+                      leading: JerseyBadge(player.jerseyNumber),
+                      title: Text(
+                        player.playerName,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(player.teamName ?? ''),
+                      trailing: const Icon(
+                        Icons.chevron_right,
+                        color: ScoutColors.accent,
+                      ),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              _PlayerStats(match: widget.match, player: player),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 List<PlayerDTO> _roster(MatchDTO match) => match.roster.isNotEmpty
@@ -209,7 +318,8 @@ class _TeamTableState extends State<_TeamTable> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => ScoutScaffold(
+    tab: ScoutTab.history,
     appBar: AppBar(
       title: Text(widget.name),
       actions: [
@@ -237,13 +347,30 @@ class _TeamTableState extends State<_TeamTable> {
                 controller: _horizontal,
                 scrollDirection: Axis.horizontal,
                 child: DataTable(
+                  headingRowColor: const WidgetStatePropertyAll(
+                    ScoutColors.recessed,
+                  ),
+                  headingTextStyle: const TextStyle(
+                    color: ScoutColors.accent,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  headingRowHeight: 42,
+                  dataRowMinHeight: 36,
+                  dataRowMaxHeight: 36,
+                  columnSpacing: 18,
+                  dividerThickness: 0.5,
                   columns: [
                     'Jogador',
                     ..._metrics(null).keys,
                   ].map((name) => DataColumn(label: Text(name))).toList(),
                   rows: [
-                    for (final player in widget.players)
+                    for (final (index, player) in widget.players.indexed)
                       DataRow(
+                        color: WidgetStatePropertyAll(
+                          index.isEven
+                              ? ScoutColors.surface
+                              : ScoutColors.background,
+                        ),
                         cells: [
                           DataCell(
                             Text(
@@ -256,6 +383,7 @@ class _TeamTableState extends State<_TeamTable> {
                         ],
                       ),
                     DataRow(
+                      color: const WidgetStatePropertyAll(ScoutColors.selected),
                       cells: [
                         const DataCell(Text('Total do time')),
                         ..._metrics(
@@ -280,18 +408,51 @@ class _PlayerStats extends StatelessWidget {
   final PlayerDTO player;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => ScoutScaffold(
+    tab: ScoutTab.history,
     appBar: AppBar(title: Text(player.playerName)),
-    body: ListView(
-      children: [
-        for (final item in _metrics(_stats(match, player)).entries)
-          ListTile(title: Text(item.key), trailing: Text(item.value)),
-        ListTile(
-          title: const Text('Relatório do jogador'),
-          trailing: const Text('R\$ 2,00'),
-          onTap: () => _report(context, player.playerName, 1),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 540),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
+          children: [
+            Card(
+              child: ListTile(
+                leading: JerseyBadge(player.jerseyNumber),
+                title: Text(
+                  player.playerName,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(player.teamName ?? 'Estatísticas da partida'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            for (final item in _metrics(_stats(match, player)).entries)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Card(
+                  child: ListTile(
+                    dense: true,
+                    title: Text(item.key),
+                    trailing: Text(
+                      item.value,
+                      style: const TextStyle(
+                        color: ScoutColors.accent,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: () => _report(context, player.playerName, 1),
+              child: const Text('Relatório do jogador · R\$ 2,00'),
+            ),
+          ],
         ),
-      ],
+      ),
     ),
   );
 }

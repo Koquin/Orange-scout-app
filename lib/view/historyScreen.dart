@@ -1,3 +1,5 @@
+import 'scout_theme.dart';
+import 'scout_scaffold.dart';
 import '../data/telemetry.dart';
 import 'dart:io'; // Still needed for File.existsSync() but check its validity for web/other platforms
 import 'package:flutter/material.dart';
@@ -6,7 +8,7 @@ import 'package:flutter/services.dart';
 // Import your DTOs
 import 'package:orange_scout/dto/match_dto.dart';
 import 'package:orange_scout/dto/location_dto.dart'; // Ensure LocationDTO is imported for parsing
-import 'package:orange_scout/dto/team_dto.dart';     // Ensure TeamDTO is imported for parsing
+import 'package:orange_scout/dto/team_dto.dart'; // Ensure TeamDTO is imported for parsing
 
 // Import your controllers
 import 'package:orange_scout/controller/match_controller.dart';
@@ -15,7 +17,9 @@ import 'package:orange_scout/util/persistent_snackbar.dart'; // Import your refa
 import 'package:orange_scout/view/statScreen.dart'; // Your StatsScreen to navigate to
 
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key});
+  const HistoryScreen({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   _HistoryScreenState createState() => _HistoryScreenState();
@@ -75,7 +79,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
         PersistentSnackbar.show(
           context: context,
           message: 'No match found in your history.',
-          backgroundColor: Theme.of(context).colorScheme.primary, // Using theme color
+          backgroundColor: Theme.of(
+            context,
+          ).colorScheme.primary, // Using theme color
           textColor: Theme.of(context).colorScheme.onPrimary,
           icon: Icons.info_outline,
           duration: const Duration(seconds: 3),
@@ -83,7 +89,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
       }
     } catch (e, s) {
       Telemetry.instance.recordError(
-        e, s,
+        e,
+        s,
         reason: 'Error fetching user match history',
         fatal: false,
       );
@@ -94,7 +101,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       if (mounted) {
         PersistentSnackbar.show(
           context: context,
-          message: 'Error loading match history. Try again.',
+          message: 'Error loading match history. Tentar novamente',
           backgroundColor: Colors.red.shade700,
           textColor: Colors.white,
           icon: Icons.error_outline,
@@ -107,8 +114,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
   /// Opens a specific match location on Google Maps.
   /// It receives a LocationDTO, which includes latitude and longitude.
   Future<void> _openMatchLocationOnMaps(LocationDTO location) async {
-    Telemetry.instance.logEvent(name: 'open_single_match_location_button_tapped', parameters: {'location_id': location.id});
-    bool success = await _locationController.openMatchLocationOnMaps(location.id!);
+    Telemetry.instance.logEvent(
+      name: 'open_single_match_location_button_tapped',
+      parameters: {'location_id': location.id},
+    );
+    bool success = await _locationController.openMatchLocationOnMaps(
+      location.id!,
+    );
 
     if (!success && mounted) {
       PersistentSnackbar.show(
@@ -122,7 +134,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Future<void> _deleteMatch(int matchId) async {
-    Telemetry.instance.logEvent(name: 'delete_match_button_tapped', parameters: {'match_id': matchId});
+    Telemetry.instance.logEvent(
+      name: 'delete_match_button_tapped',
+      parameters: {'match_id': matchId},
+    );
     Telemetry.instance.log('Attempting to delete match: $matchId');
 
     // Show a confirmation dialog
@@ -130,11 +145,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Confirm delete'),
-          content: const Text('You really want to delete this match?'),
+          title: const Text('Excluir partida?'),
+          content: const Text('A partida será removida do histórico local.'),
           actions: <Widget>[
             TextButton(
-              child: const Text('Cancel'),
+              child: const Text('Cancelar'),
               onPressed: () {
                 Navigator.of(context).pop(false);
               },
@@ -173,168 +188,178 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ScoutScaffold(
+      tab: widget.embedded ? null : ScoutTab.history,
+      appBar: widget.embedded ? null : AppBar(title: const Text("Histórico")),
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.center,
-            radius: 1.0,
-            colors: [
-              Color(0xFFFF4500),
-              Color(0xFF84442E),
-              Color(0xFF3A2E2E),
-            ],
-            stops: [0.0, 0.5, 0.9],
-          ),
-        ),
+        color: ScoutColors.background,
         child: Column(
           children: [
             Expanded(
               child: isLoading
-                  ? const Center(child: CircularProgressIndicator(color: Colors.white))
+                  ? const Center(
+                      child: CircularProgressIndicator(color: Colors.white),
+                    )
                   : hasError
                   ? Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      'Error loading match history or no match found.',
-                      style: TextStyle(color: Colors.white, fontSize: 16),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 10),
-                    ElevatedButton(
-                      onPressed: _fetchMatches,
-                      child: const Text('Try again.'),
-                    ),
-                  ],
-                ),
-              )
-                  : matches.isEmpty
-                  ? Center(
-                child: Text(
-                  'Start a match to see your history here!',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.white70),
-                  textAlign: TextAlign.center,
-                ),
-              )
-                  : ListView.builder(
-                itemCount: matches.length,
-                itemBuilder: (context, index) {
-                  final match = matches[index];
-                  final DateTime matchDate = DateTime.parse(match.matchDate);
-                  final String formattedDate = "${matchDate.day.toString().padLeft(2, '0')}/${matchDate.month.toString().padLeft(2, '0')}/${matchDate.year}";
-
-                  return Card(
-                    color: Colors.black.withOpacity(0.5),
-                    margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    elevation: 5,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 16.0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          IconButton(
-                            icon: const Icon(Icons.bar_chart, color: Color(0xFFFFCC80), size: 25),
-                            tooltip: 'View stats',
-                            onPressed: () {
-                              Telemetry.instance.logEvent(name: 'view_stats_button_tapped', parameters: {'match_id': match.idMatch});
-                              if (match.idMatch != null) {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => StatsScreen(matchId: match.idMatch!),
-                                  ),
-                                );
-                              } else {
-                                PersistentSnackbar.show(
-                                  context: context,
-                                  message: 'Match id not available to view stats.',
-                                  backgroundColor: Colors.red.shade700,
-                                  textColor: Colors.white,
-                                );
-                              }
-                            },
+                          const Text(
+                            'Error loading match history or no match found.',
+                            style: TextStyle(color: Colors.white, fontSize: 16),
+                            textAlign: TextAlign.center,
                           ),
-                          Expanded(
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                _buildTeamLogo(match.teamOne.logoPath),
-                                const SizedBox(width: 8),
-                                Text(
-                                  match.teamOne.abbreviation,
-                                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
-                                ),
-                                const SizedBox(width: 15),
-                                // Match Date and Score
-                                Column(
-                                  children: [
-                                    Text(formattedDate, style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                                    Text(
-                                      '${match.teamOneScore} x ${match.teamTwoScore}',
-                                      style: const TextStyle(color: Colors.orange, fontSize: 15, fontWeight: FontWeight.bold),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(width: 15),
-                                // Display Team 2 Logo and Abbreviation
-                                Text(
-                                  match.teamTwo.abbreviation,
-                                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
-                                ),
-                                const SizedBox(width: 8),
-                                _buildTeamLogo(match.teamTwo.logoPath),
-                              ],
-                            ),
-                          ),
-                          // Location and Delete Buttons
-                          IconButton(
-                            icon: const Icon(Icons.location_on, color: Colors.blueAccent, size: 25),
-                            tooltip: 'See location',
-                            onPressed: () {
-                              Telemetry.instance.logEvent(name: 'view_match_location_button_tapped', parameters: {'match_id': match.idMatch});
-                              if (match.location != null && match.location!.id != null) {
-                                _openMatchLocationOnMaps(match.location!);
-                              } else {
-                                PersistentSnackbar.show(
-                                  context: context,
-                                  message: 'Location not available to this match.',
-                                  backgroundColor: Colors.orange.shade700,
-                                  textColor: Colors.white,
-                                  icon: Icons.info_outline,
-                                );
-                                Telemetry.instance.logEvent(name: 'view_match_location_unavailable', parameters: {'match_id': match.idMatch});
-                              }
-                            },
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.delete_forever, color: Colors.red, size: 25),
-                            tooltip: 'Delete match',
-                            onPressed: () {
-                              if (match.idMatch != null) {
-                                _deleteMatch(match.idMatch!);
-                              }
-                            },
+                          const SizedBox(height: 10),
+                          ElevatedButton(
+                            onPressed: _fetchMatches,
+                            child: const Text('Tentar novamente'),
                           ),
                         ],
                       ),
+                    )
+                  : matches.isEmpty
+                  ? Center(
+                      child: Text(
+                        'Start a match to see your history here!',
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(color: Colors.white70),
+                        textAlign: TextAlign.center,
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: matches.length,
+                      itemBuilder: (context, index) {
+                        final match = matches[index];
+                        final DateTime matchDate = DateTime.parse(
+                          match.matchDate,
+                        );
+                        final String formattedDate =
+                            "${matchDate.day.toString().padLeft(2, '0')}/${matchDate.month.toString().padLeft(2, '0')}/${matchDate.year}";
+
+                        return Card(
+                          margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+                          clipBehavior: Clip.antiAlias,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 8,
+                            ),
+                            child: Row(
+                              children: [
+                                IconButton.filledTonal(
+                                  icon: const Icon(
+                                    Icons.bar_chart_rounded,
+                                    color: ScoutColors.accent,
+                                  ),
+                                  tooltip: 'Ver estatísticas',
+                                  onPressed: match.idMatch == null
+                                      ? null
+                                      : () {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute<void>(
+                                              builder: (_) => StatsScreen(
+                                                matchId: match.idMatch!,
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                ),
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: _matchTeam(
+                                          match.teamOne.logoPath,
+                                          match.teamOne.abbreviation,
+                                        ),
+                                      ),
+                                      Flexible(
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            FittedBox(
+                                              child: Text(
+                                                formattedDate,
+                                                style: const TextStyle(
+                                                  color: ScoutColors.muted,
+                                                  fontSize: 10,
+                                                ),
+                                              ),
+                                            ),
+                                            FittedBox(
+                                              child: Text(
+                                                '${match.teamOneScore} × ${match.teamTwoScore}',
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 18,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: _matchTeam(
+                                          match.teamTwo.logoPath,
+                                          match.teamTwo.abbreviation,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                PopupMenuButton<String>(
+                                  tooltip: 'Opções da partida',
+                                  onSelected: (action) {
+                                    if (action == 'location') {
+                                      _openMatchLocationOnMaps(match.location!);
+                                    } else if (match.idMatch != null) {
+                                      _deleteMatch(match.idMatch!);
+                                    }
+                                  },
+                                  itemBuilder: (_) => [
+                                    if (match.location?.id != null)
+                                      const PopupMenuItem(
+                                        value: 'location',
+                                        child: Text('Ver localização'),
+                                      ),
+                                    const PopupMenuItem(
+                                      value: 'delete',
+                                      child: Text('Excluir partida'),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
             ),
           ],
         ),
       ),
     );
   }
+
+  Widget _matchTeam(String? logo, String abbreviation) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _buildTeamLogo(logo),
+      const SizedBox(height: 5),
+      Text(
+        abbreviation,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+      ),
+    ],
+  );
 
   // Helper Widget for Team Logos
   Widget _buildTeamLogo(String? logoPath) {
@@ -346,7 +371,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
           width: 30,
           height: 30,
           fit: BoxFit.contain,
-          errorBuilder: (c, e, s) => Image.asset("assets/images/TeamShieldIcon-cutout.png", width: 30, height: 30),
+          errorBuilder: (c, e, s) => Image.asset(
+            "assets/images/TeamShieldIcon-cutout.png",
+            width: 30,
+            height: 30,
+          ),
         );
       } else {
         // Assume it's a network URL if not a local file path
@@ -355,10 +384,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
           width: 30,
           height: 30,
           fit: BoxFit.contain,
-          errorBuilder: (c, e, s) => Image.asset("assets/images/TeamShieldIcon-cutout.png", width: 30, height: 30),
+          errorBuilder: (c, e, s) => Image.asset(
+            "assets/images/TeamShieldIcon-cutout.png",
+            width: 30,
+            height: 30,
+          ),
         );
       }
     }
-    return Image.asset("assets/images/TeamShieldIcon-cutout.png", width: 30, height: 30);
+    return Image.asset(
+      "assets/images/TeamShieldIcon-cutout.png",
+      width: 30,
+      height: 30,
+    );
   }
 }

@@ -1,3 +1,5 @@
+import 'scout_theme.dart';
+import 'scout_scaffold.dart';
 import '../data/telemetry.dart';
 // lib/view/gameScreen.dart
 
@@ -70,6 +72,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   final Map<int, int> _courtMilliseconds = {};
   Timer? _checkpoint;
   bool _finishing = false;
+  bool _leaving = false;
+  bool _lastSaveSucceeded = false;
   bool _discarded = false;
   bool _clockPaused = false;
 
@@ -81,7 +85,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
 
     // FIX: Conditionally add match_id_initial or convert to String if null
     final Map<String, Object> screenParams = {'game_mode': widget.gameMode};
@@ -305,13 +308,26 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (!_clockPaused && !_finishing && !_discarded) _courtClock.start();
+      if (!_clockPaused && !_finishing && !_discarded && !_leaving)
+        _courtClock.start();
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       _courtClock.stop();
       _commitCourtTime();
       unawaited(_saveMatchProgress(isFinished: false));
     }
+  }
+
+  Future<bool> _saveBeforeNavigation() async {
+    if (_finishing || _discarded || _leaving) return false;
+    setState(() => _leaving = true);
+    _courtClock.stop();
+    await _saveMatchProgress(isFinished: false);
+    if (!mounted) return false;
+    if (_lastSaveSucceeded) return true;
+    setState(() => _leaving = false);
+    if (!_clockPaused) _courtClock.start();
+    return false;
   }
 
   Future<void> _saveMatchProgress({required bool isFinished}) {
@@ -367,6 +383,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         );
         if (id == null) throw StateError('Partida indisponível');
         currentMatchId = id;
+        _lastSaveSucceeded = true;
         if (!mounted || !isFinished) return;
         SystemChrome.setPreferredOrientations([
           DeviceOrientation.portraitUp,
@@ -385,6 +402,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           ),
         );
       } catch (error, stack) {
+        _lastSaveSucceeded = false;
         Telemetry.instance.recordError(error, stack);
         if (!mounted) return;
         if (isFinished) {
@@ -540,7 +558,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         if (selectedPlayer == null) {
           PersistentSnackbar.show(
             context: context,
-            message: 'Select a player to substitute!',
+            message: 'Selecione o jogador que vai sair.',
             backgroundColor: Colors.blueGrey.shade700,
             textColor: Colors.white,
             icon: Icons.info_outline,
@@ -560,7 +578,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         if (players.isNotEmpty) {
           showModalBottomSheet(
             context: context,
-            backgroundColor: Colors.black87,
+            backgroundColor: ScoutColors.surface,
             shape: const RoundedRectangleBorder(
               borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
             ),
@@ -599,8 +617,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         } else {
           PersistentSnackbar.show(
             context: context,
-            message:
-                'There is no players available to substitution in this team.',
+            message: 'Este time não tem reservas disponíveis.',
             backgroundColor: Colors.blueGrey.shade700,
             textColor: Colors.white,
             icon: Icons.info_outline,
@@ -631,6 +648,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   Widget _scoreButton(String imagePath, String statKey, int points) {
     return GestureDetector(
+      key: ValueKey('score-$points'),
       onTap: () {
         if (selectedPlayer != null && selectedTeam != null) {
           updateStat(selectedPlayer!.idPlayer!, statKey);
@@ -639,7 +657,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         } else {
           PersistentSnackbar.show(
             context: context,
-            message: 'Please, select a player first!',
+            message: 'Selecione um jogador primeiro.',
             backgroundColor: Colors.blueGrey.shade700,
             textColor: Colors.white,
             icon: Icons.info_outline,
@@ -674,7 +692,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         } else {
           PersistentSnackbar.show(
             context: context,
-            message: 'Please, select a player first!',
+            message: 'Selecione um jogador primeiro.',
             backgroundColor: Colors.blueGrey.shade700,
             textColor: Colors.white,
             icon: Icons.info_outline,
@@ -712,7 +730,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     Telemetry.instance.logEvent(name: 'extra_menu_opened');
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.black.withOpacity(0.8),
+      backgroundColor: ScoutColors.surface,
       builder: (BuildContext context) {
         return Container(
           padding: const EdgeInsets.all(10),
@@ -731,7 +749,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   showDialog(
                     context: context,
                     builder: (_) => Dialog(
-                      backgroundColor: Colors.black.withOpacity(0.6),
+                      backgroundColor: ScoutColors.surface,
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         child: Image.asset(
@@ -855,29 +873,16 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isMobileLayout = constraints.maxWidth < 800;
-
-        Widget buildActionCenter(bool isMobile) {
+        Widget buildActionCenter() {
           return Container(
-            decoration: const BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment.center,
-                radius: 1.0,
-                colors: [
-                  Color(0xFFFF4500),
-                  Color(0xFF84442E),
-                  Color(0xFF3A2E2E),
-                ],
-                stops: [0.0, 0.2, 0.7],
-              ),
-            ),
+            color: ScoutColors.background,
             child: Column(
               children: [
                 SizedBox(
-                  height: 40,
+                  height: 44,
                   child: Center(
                     child: Text(
-                      "$teamOneScore X $teamTwoScore",
+                      "$teamOneScore × $teamTwoScore",
                       style: const TextStyle(
                         fontSize: 30,
                         fontWeight: FontWeight.bold,
@@ -888,89 +893,94 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 ),
                 const SizedBox(height: 10),
                 Expanded(
-                  child: GridView.count(
-                    crossAxisCount: isMobile ? 4 : 3,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    padding: EdgeInsets.zero,
-                    childAspectRatio: 1.5,
-                    children: [
-                      _scoreButton(
-                        'assets/images/1PointActionIcon.png',
-                        "onePointers",
-                        1,
+                  child: LayoutBuilder(
+                    builder: (context, grid) => GridView.count(
+                      crossAxisCount: 3,
+                      crossAxisSpacing: 4,
+                      mainAxisSpacing: 4,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      mainAxisExtent: ((grid.maxHeight - 16) / 5).clamp(
+                        40.0,
+                        82.0,
                       ),
-                      _scoreButton(
-                        'assets/images/2PointActionIcon.png',
-                        "twoPointers",
-                        2,
-                      ),
-                      _scoreButton(
-                        'assets/images/3PointActionIcon.png',
-                        "threePointers",
-                        3,
-                      ),
-                      _actionButton(
-                        'assets/images/1PointMissedActionIcon.png',
-                        "missedOnePointers",
-                        "1 Ponto Perdido",
-                      ),
-                      _actionButton(
-                        'assets/images/2PointMissedActionIcon.png',
-                        "missedTwoPointers",
-                        "2 Pontos Perdidos",
-                      ),
-                      _actionButton(
-                        'assets/images/3PointMissedActionIcon.png',
-                        "missedThreePointers",
-                        "3 Pontos Perdidos",
-                      ),
-                      _actionButton(
-                        'assets/images/AssistActionIcon.png',
-                        "assists",
-                        "Assistência",
-                      ),
-                      _actionButton(
-                        'assets/images/BlockActionIcon.png',
-                        "blocks",
-                        "Toco",
-                      ),
-                      _actionButton(
-                        'assets/images/StealActionIcon.png',
-                        "steals",
-                        "Roubada",
-                      ),
-                      _actionButton(
-                        'assets/images/OffensiveReboundActionIcon.png',
-                        "offensiveRebounds",
-                        "R. Ofensivo",
-                      ),
-                      _actionButton(
-                        'assets/images/DefensiveReboundActionIcon.png',
-                        "defensiveRebounds",
-                        "R. Defensivo",
-                      ),
-                      _actionButton(
-                        'assets/images/TurnOverActionIcon.png',
-                        "turnovers",
-                        "Turnover",
-                      ),
-                      _actionButton(
-                        'assets/images/FoulActionIcon.png',
-                        "fouls",
-                        "Falta",
-                      ),
-                      _optionsButton(
-                        'assets/images/OptionsIcon.png',
-                        _showExtraMenu,
-                      ),
-                      _substitutionButton(
-                        context: context,
-                        currentTeam: selectedTeam?.id == widget.team1.id
-                            ? widget.team1
-                            : widget.team2,
-                      ),
-                    ],
+                      children: [
+                        _scoreButton(
+                          'assets/images/1PointActionIcon.png',
+                          "onePointers",
+                          1,
+                        ),
+                        _scoreButton(
+                          'assets/images/2PointActionIcon.png',
+                          "twoPointers",
+                          2,
+                        ),
+                        _scoreButton(
+                          'assets/images/3PointActionIcon.png',
+                          "threePointers",
+                          3,
+                        ),
+                        _actionButton(
+                          'assets/images/1PointMissedActionIcon.png',
+                          "missedOnePointers",
+                          "1 Ponto Perdido",
+                        ),
+                        _actionButton(
+                          'assets/images/2PointMissedActionIcon.png',
+                          "missedTwoPointers",
+                          "2 Pontos Perdidos",
+                        ),
+                        _actionButton(
+                          'assets/images/3PointMissedActionIcon.png',
+                          "missedThreePointers",
+                          "3 Pontos Perdidos",
+                        ),
+                        _actionButton(
+                          'assets/images/AssistActionIcon.png',
+                          "assists",
+                          "Assistência",
+                        ),
+                        _actionButton(
+                          'assets/images/BlockActionIcon.png',
+                          "blocks",
+                          "Toco",
+                        ),
+                        _actionButton(
+                          'assets/images/StealActionIcon.png',
+                          "steals",
+                          "Roubada",
+                        ),
+                        _actionButton(
+                          'assets/images/OffensiveReboundActionIcon.png',
+                          "offensiveRebounds",
+                          "R. Ofensivo",
+                        ),
+                        _actionButton(
+                          'assets/images/DefensiveReboundActionIcon.png',
+                          "defensiveRebounds",
+                          "R. Defensivo",
+                        ),
+                        _actionButton(
+                          'assets/images/TurnOverActionIcon.png',
+                          "turnovers",
+                          "Turnover",
+                        ),
+                        _actionButton(
+                          'assets/images/FoulActionIcon.png',
+                          "fouls",
+                          "Falta",
+                        ),
+                        _optionsButton(
+                          'assets/images/OptionsIcon.png',
+                          _showExtraMenu,
+                        ),
+                        _substitutionButton(
+                          context: context,
+                          currentTeam: selectedTeam?.id == widget.team1.id
+                              ? widget.team1
+                              : widget.team2,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -985,7 +995,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           return Expanded(
             flex: 5,
             child: Container(
-              color: Colors.black,
+              color: ScoutColors.recessed,
               child: ListView.builder(
                 controller: controller,
                 padding: EdgeInsets.zero,
@@ -1001,9 +1011,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                     ),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.black,
+                      color: ScoutColors.recessed,
                       borderRadius: BorderRadius.circular(5),
-                      border: Border.all(color: Colors.orange, width: 2),
+                      border: Border.all(color: ScoutColors.border),
                     ),
                     child: Center(
                       child: Text(
@@ -1026,68 +1036,49 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         Widget buildPlayers(List<PlayerDTO> starters, TeamDTO team) {
           return Expanded(
             flex: 4,
-            child: Container(
-              color: const Color(0xFF3A2E2E),
-              child: Column(
-                children: List.generate(
-                  widget.gameMode == "5x5"
-                      ? 5
-                      : widget.gameMode == "3x3"
-                      ? 3
-                      : 1,
-                  (index) {
-                    if (index >= starters.length) {
-                      return const SizedBox.shrink();
-                    }
-                    PlayerDTO player = starters[index];
-                    bool isSelected =
-                        selectedPlayer?.idPlayer == player.idPlayer &&
-                        selectedTeam?.id == team.id;
-
-                    return GestureDetector(
-                      onTap: () {
-                        debugPrint(
-                          "Player selected: ID ${player.idPlayer}, Jersey: ${player.jerseyNumber}",
-                        );
-                        setState(() {
-                          selectedPlayer = player;
-                          selectedTeam = team;
-                        });
-                      },
-                      child: Container(
-                        color: isSelected
-                            ? const Color(0xFFF6B712)
-                            : Colors.transparent,
-                        padding: const EdgeInsets.all(12.0),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                player.jerseyNumber,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 37,
-                                ),
-                                textAlign: TextAlign.center,
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              itemCount: starters.length,
+              itemBuilder: (context, index) {
+                final player = starters[index];
+                final selected =
+                    selectedPlayer?.idPlayer == player.idPlayer &&
+                    selectedTeam?.id == team.id;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Material(
+                    color: selected ? ScoutColors.accent : ScoutColors.surface,
+                    borderRadius: BorderRadius.circular(8),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => setState(() {
+                        selectedPlayer = player;
+                        selectedTeam = team;
+                      }),
+                      child: SizedBox(
+                        height: 46,
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Text(
+                              player.jerseyNumber,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: selected
+                                    ? ScoutColors.onAccent
+                                    : ScoutColors.text,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
-                            if (isSelected) ...[
-                              const SizedBox(width: 8),
-                              Image.asset(
-                                "assets/images/basketball.png",
-                                width: 40,
-                                height: 40,
-                              ),
-                            ],
-                          ],
+                          ),
                         ),
                       ),
-                    );
-                  },
-                ),
-              ),
+                    ),
+                  ),
+                );
+              },
             ),
           );
         }
@@ -1104,11 +1095,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(8.0),
-                color: const Color(0xFF3A2E2E),
+                color: ScoutColors.background,
                 child: Text(
                   team.abbreviation,
                   style: const TextStyle(
-                    color: Color(0xFFFFCC80),
+                    color: ScoutColors.accent,
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                   ),
@@ -1136,53 +1127,56 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           canPop: false,
           onPopInvoked: (didPop) async {
             if (didPop) return;
-            if (!_finishing) _showExtraMenu();
+            if (!_finishing && !_leaving) _showExtraMenu();
           },
-          child: Scaffold(
-            body: _finishing
+          child: ScoutScaffold(
+            tab: ScoutTab.modes,
+            beforeTabChange: _saveBeforeNavigation,
+            body: _finishing || _leaving
                 ? const Center(child: CircularProgressIndicator())
-                : OrientationBuilder(
-                    builder: (context, orientation) {
-                      final isLandscape = orientation == Orientation.landscape;
+                : SafeArea(
+                    bottom: false,
+                    child: OrientationBuilder(
+                      builder: (context, orientation) {
+                        final isLandscape =
+                            orientation == Orientation.landscape;
 
-                      if (isLandscape) {
-                        return Row(
-                          children: [
-                            Expanded(
-                              child: buildTeamColumn(
-                                widget.team1,
-                                widget.startersTeam1,
-                                team1Actions,
-                                _team1ScrollController,
-                                1,
+                        if (isLandscape) {
+                          return Row(
+                            children: [
+                              Expanded(
+                                child: buildTeamColumn(
+                                  widget.team1,
+                                  widget.startersTeam1,
+                                  team1Actions,
+                                  _team1ScrollController,
+                                  1,
+                                ),
                               ),
-                            ),
-                            Expanded(
-                              flex: 1,
-                              child: buildActionCenter(isMobileLayout),
-                            ),
-                            Expanded(
-                              child: buildTeamColumn(
-                                widget.team2,
-                                widget.startersTeam2,
-                                team2Actions,
-                                _team2ScrollController,
-                                2,
+                              Expanded(flex: 1, child: buildActionCenter()),
+                              Expanded(
+                                child: buildTeamColumn(
+                                  widget.team2,
+                                  widget.startersTeam2,
+                                  team2Actions,
+                                  _team2ScrollController,
+                                  2,
+                                ),
                               ),
+                            ],
+                          );
+                        } else {
+                          return Center(
+                            child: Text(
+                              'Gire o dispositivo para registrar a partida.',
+                              style: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(color: ScoutColors.accent),
+                              textAlign: TextAlign.center,
                             ),
-                          ],
-                        );
-                      } else {
-                        return Center(
-                          child: Text(
-                            'Please, rotate your device to landscape mode to play.',
-                            style: Theme.of(context).textTheme.headlineSmall
-                                ?.copyWith(color: Colors.orange),
-                            textAlign: TextAlign.center,
-                          ),
-                        );
-                      }
-                    },
+                          );
+                        }
+                      },
+                    ),
                   ),
           ),
         );

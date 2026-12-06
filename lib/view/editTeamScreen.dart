@@ -1,3 +1,5 @@
+import 'scout_theme.dart';
+import 'scout_scaffold.dart';
 import '../data/telemetry.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -14,7 +16,6 @@ import 'package:orange_scout/controller/team_controller.dart';
 
 // Import your utility
 import 'package:orange_scout/util/persistent_snackbar.dart';
-
 
 class EditTeamScreen extends StatefulWidget {
   final int teamId;
@@ -39,10 +40,11 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
   final TextEditingController _abbreviationController = TextEditingController();
   String? _logoPath; // Caminho da logo
   File? _selectedImage; // Imagem selecionada para upload
-  bool _isFetchingDetails = false; // Para controlar o carregamento dos detalhes do time
+  bool _isFetchingDetails =
+      false; // Para controlar o carregamento dos detalhes do time
 
-  final String fallbackImage = "assets/images/TeamShieldIcon-cutout.png"; // Garanta que esta variável seja acessível globalmente ou no estado
-
+  final String fallbackImage =
+      "assets/images/TeamShieldIcon-cutout.png"; // Garanta que esta variável seja acessível globalmente ou no estado
 
   @override
   void initState() {
@@ -83,10 +85,17 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       _isFetchingDetails = true;
       isLoading = true; // Para desabilitar tudo enquanto carrega
     });
-    Telemetry.instance.logEvent(name: 'fetch_team_details_attempt_edit_screen', parameters: {'team_id': widget.teamId});
-    Telemetry.instance.log('Trying to fetch team details to edit: ${widget.teamId}');
+    Telemetry.instance.logEvent(
+      name: 'fetch_team_details_attempt_edit_screen',
+      parameters: {'team_id': widget.teamId},
+    );
+    Telemetry.instance.log(
+      'Trying to fetch team details to edit: ${widget.teamId}',
+    );
 
-    final TeamDTO? fetchedTeamData = await _teamController.fetchTeamDetails(widget.teamId);
+    final TeamDTO? fetchedTeamData = await _teamController.fetchTeamDetails(
+      widget.teamId,
+    );
 
     if (mounted) {
       if (fetchedTeamData != null) {
@@ -94,12 +103,18 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
         _teamNameController.text = fetchedTeamData.teamName;
         _abbreviationController.text = fetchedTeamData.abbreviation;
         _logoPath = fetchedTeamData.logoPath;
-        if (_logoPath != null && (_logoPath!.startsWith('/data/') || _logoPath!.startsWith('file://') || File(_logoPath!).existsSync())) {
+        if (_logoPath != null &&
+            (_logoPath!.startsWith('/data/') ||
+                _logoPath!.startsWith('file://') ||
+                File(_logoPath!).existsSync())) {
           _selectedImage = File(_logoPath!);
         } else {
           _selectedImage = null;
         }
-        Telemetry.instance.logEvent(name: 'team_details_fetched_success_edit_screen', parameters: {'team_id': widget.teamId});
+        Telemetry.instance.logEvent(
+          name: 'team_details_fetched_success_edit_screen',
+          parameters: {'team_id': widget.teamId},
+        );
       } else {
         PersistentSnackbar.show(
           context: context,
@@ -108,7 +123,10 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
           textColor: Colors.white,
           icon: Icons.error_outline,
         );
-        Telemetry.instance.logEvent(name: 'fetch_team_details_failed_edit_screen', parameters: {'team_id': widget.teamId, 'reason': 'not_found'});
+        Telemetry.instance.logEvent(
+          name: 'fetch_team_details_failed_edit_screen',
+          parameters: {'team_id': widget.teamId, 'reason': 'not_found'},
+        );
         Navigator.pop(context); // Volta se não conseguir carregar os detalhes
       }
     }
@@ -118,18 +136,23 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
     });
   }
 
-
   Future<void> _fetchPlayers() async {
     setState(() {
       isLoading = true;
       _hasError = false; // Reseta o estado de erro
     });
-    Telemetry.instance.logEvent(name: 'fetch_players_for_team_attempt', parameters: {'team_id': widget.teamId});
-    Telemetry.instance.log('Trying to fetch player for the team: ${widget.teamId}.');
+    Telemetry.instance.logEvent(
+      name: 'fetch_players_for_team_attempt',
+      parameters: {'team_id': widget.teamId},
+    );
+    Telemetry.instance.log(
+      'Trying to fetch player for the team: ${widget.teamId}.',
+    );
 
     try {
       // CORREÇÃO: O controlador já retorna List<PlayerDTO>
-      List<PlayerDTO> fetchedPlayers = await _playerController.fetchPlayersByTeamId(widget.teamId);
+      List<PlayerDTO> fetchedPlayers = await _playerController
+          .fetchPlayersByTeamId(widget.teamId);
 
       setState(() {
         players = fetchedPlayers; // Atribui diretamente a lista de PlayerDTOs
@@ -147,7 +170,11 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
         Telemetry.instance.logEvent(name: 'no_players_found_for_team');
       }
     } catch (e, s) {
-      Telemetry.instance.recordError(e, s, reason: 'Error fetching players for the team: ${widget.teamId}');
+      Telemetry.instance.recordError(
+        e,
+        s,
+        reason: 'Error fetching players for the team: ${widget.teamId}',
+      );
       setState(() {
         isLoading = false;
         _hasError = true;
@@ -168,12 +195,14 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
   void addNewPlayerRow() {
     setState(() {
       // CORREÇÃO: Adiciona um PlayerDTO "vazio" para o novo jogador
-      players.add(PlayerDTO(
-        idPlayer: null, // ID nulo para novo jogador
-        playerName: '',
-        jerseyNumber: '',
-        // teamId e teamName serão preenchidos na hora de enviar ao backend
-      ));
+      players.add(
+        PlayerDTO(
+          idPlayer: null, // ID nulo para novo jogador
+          playerName: '',
+          jerseyNumber: '',
+          // teamId e teamName serão preenchidos na hora de enviar ao backend
+        ),
+      );
     });
     Telemetry.instance.logEvent(name: 'add_new_player_row');
   }
@@ -189,7 +218,10 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
           textColor: Colors.white,
         );
       }
-      Telemetry.instance.logEvent(name: 'add_player_failed', parameters: {'reason': 'empty_fields_dialog'});
+      Telemetry.instance.logEvent(
+        name: 'add_player_failed',
+        parameters: {'reason': 'empty_fields_dialog'},
+      );
       return;
     }
 
@@ -226,7 +258,8 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
 
   /// Deleta um jogador do backend.
   Future<void> deletePlayer(int index) async {
-    final PlayerDTO playerToDelete = players[index]; // CORREÇÃO: Pega o PlayerDTO
+    final PlayerDTO playerToDelete =
+        players[index]; // CORREÇÃO: Pega o PlayerDTO
     final id = playerToDelete.idPlayer; // CORREÇÃO: Acessa idPlayer
 
     if (id == null) {
@@ -238,7 +271,10 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
           textColor: Colors.white,
         );
       }
-      Telemetry.instance.logEvent(name: 'delete_player_failed', parameters: {'reason': 'player_id_null'});
+      Telemetry.instance.logEvent(
+        name: 'delete_player_failed',
+        parameters: {'reason': 'player_id_null'},
+      );
       return;
     }
 
@@ -270,7 +306,9 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
 
     setState(() => isLoading = true);
     // CORREÇÃO: Chama o controlador e trata o resultado
-    final PlayerOperationResult result = await _playerController.deletePlayer(id);
+    final PlayerOperationResult result = await _playerController.deletePlayer(
+      id,
+    );
 
     if (mounted) {
       if (result.success) {
@@ -309,7 +347,10 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
           textColor: Colors.white,
         );
       }
-      Telemetry.instance.logEvent(name: 'edit_player_failed', parameters: {'reason': 'player_id_null'});
+      Telemetry.instance.logEvent(
+        name: 'edit_player_failed',
+        parameters: {'reason': 'player_id_null'},
+      );
       return;
     }
 
@@ -346,30 +387,48 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
 
   /// Exibe um diálogo para editar nome e número de um jogador existente.
   void showEditDialog(int index) {
-    Telemetry.instance.logEvent(name: 'edit_player_dialog_opened', parameters: {'player_id': players[index].idPlayer}); // CORREÇÃO: idPlayer
+    Telemetry.instance.logEvent(
+      name: 'edit_player_dialog_opened',
+      parameters: {'player_id': players[index].idPlayer},
+    ); // CORREÇÃO: idPlayer
     final PlayerDTO player = players[index]; // CORREÇÃO: PlayerDTO
-    final TextEditingController nameController = TextEditingController(text: player.playerName); // CORREÇÃO: playerName
-    final TextEditingController numberController = TextEditingController(text: player.jerseyNumber); // CORREÇÃO: jerseyNumber
+    final TextEditingController nameController = TextEditingController(
+      text: player.playerName,
+    ); // CORREÇÃO: playerName
+    final TextEditingController numberController = TextEditingController(
+      text: player.jerseyNumber,
+    ); // CORREÇÃO: jerseyNumber
 
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
           backgroundColor: Colors.grey[900],
-          title: const Text("Edit player", style: TextStyle(color: Colors.white)),
+          title: const Text(
+            "Editar jogador",
+            style: TextStyle(color: Colors.white),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: numberController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: "Jersey number", labelStyle: TextStyle(color: Colors.white70)), // Localizado
+                decoration: const InputDecoration(
+                  labelText: "Jersey number",
+                  labelStyle: TextStyle(color: Colors.white70),
+                ), // Localizado
                 style: const TextStyle(color: Colors.white),
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly], // Apenas dígitos
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                ], // Apenas dígitos
               ),
               TextField(
                 controller: nameController,
-                decoration: const InputDecoration(labelText: "Player name", labelStyle: TextStyle(color: Colors.white70)), // Localizado
+                decoration: const InputDecoration(
+                  labelText: "Player name",
+                  labelStyle: TextStyle(color: Colors.white70),
+                ), // Localizado
                 style: const TextStyle(color: Colors.white),
               ),
             ],
@@ -378,7 +437,9 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
             TextButton(
               child: const Text("Cancel", style: TextStyle(color: Colors.red)),
               onPressed: () {
-                Telemetry.instance.logEvent(name: 'edit_player_dialog_canceled');
+                Telemetry.instance.logEvent(
+                  name: 'edit_player_dialog_canceled',
+                );
                 Navigator.of(context).pop();
               },
             ),
@@ -388,7 +449,8 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
                 Telemetry.instance.logEvent(name: 'edit_player_dialog_saved');
                 // CORREÇÃO: Atualiza o PlayerDTO no estado local antes de chamar o backend
                 setState(() {
-                  players[index] = players[index].copyWith( // Usa copyWith para atualizar PlayerDTO
+                  players[index] = players[index].copyWith(
+                    // Usa copyWith para atualizar PlayerDTO
                     playerName: nameController.text,
                     jerseyNumber: numberController.text,
                   );
@@ -411,7 +473,9 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
       builder: (BuildContext context) {
         return AlertDialog(
           title: const Text('Confirm team deletion'),
-          content: const Text('Are you sure to delete this team ? This cannot be undone and all players will be deleted.'),
+          content: const Text(
+            'Are you sure to delete this team ? This cannot be undone and all players will be deleted.',
+          ),
           actions: <Widget>[
             TextButton(
               onPressed: () {
@@ -441,7 +505,9 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
     });
 
     // CORREÇÃO: Chama o controlador e trata o resultado
-    final TeamOperationResult result = await _teamController.deleteTeam(widget.teamId);
+    final TeamOperationResult result = await _teamController.deleteTeam(
+      widget.teamId,
+    );
 
     if (mounted) {
       if (result.success) {
@@ -452,7 +518,10 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
           textColor: Colors.white,
           icon: Icons.check_circle_outline,
         );
-        Navigator.pop(context, true); // Retorna 'true' para a tela pai (TeamsScreen)
+        Navigator.pop(
+          context,
+          true,
+        ); // Retorna 'true' para a tela pai (TeamsScreen)
       } else {
         PersistentSnackbar.show(
           context: context,
@@ -469,17 +538,23 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
   }
 
   /// Constrói uma linha de jogador no ListView (existente ou novo).
-  Widget _buildPlayerRow(PlayerDTO player, int index) { // CORREÇÃO: Parâmetro PlayerDTO
+  Widget _buildPlayerRow(PlayerDTO player, int index) {
+    // CORREÇÃO: Parâmetro PlayerDTO
     // Se o jogador é novo (ainda não salvo), exibe os campos de entrada
-    if (player.idPlayer == null) { // CORREÇÃO: idPlayer para verificar se é novo
-      TextEditingController nameController = TextEditingController(text: player.playerName);
-      TextEditingController numberController = TextEditingController(text: player.jerseyNumber);
+    if (player.idPlayer == null) {
+      // CORREÇÃO: idPlayer para verificar se é novo
+      TextEditingController nameController = TextEditingController(
+        text: player.playerName,
+      );
+      TextEditingController numberController = TextEditingController(
+        text: player.jerseyNumber,
+      );
 
       return Container(
         margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
         padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
-          border: Border.all(color: Colors.white.withOpacity(0.6)),
+          color: ScoutColors.surface,
           borderRadius: BorderRadius.circular(12),
         ),
         child: ListTile(
@@ -487,7 +562,8 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
             children: [
               Expanded(
                 flex: 2,
-                child: TextField( // Use TextField for inline editing
+                child: TextField(
+                  // Use TextField for inline editing
                   controller: numberController,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -499,17 +575,20 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
                   style: const TextStyle(color: Colors.white),
                   onChanged: (value) {
                     // Update the local DTO in state as user types
-                    players[index] = players[index].copyWith(jerseyNumber: value);
+                    players[index] = players[index].copyWith(
+                      jerseyNumber: value,
+                    );
                   },
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 flex: 4,
-                child: TextField( // Use TextField for inline editing
+                child: TextField(
+                  // Use TextField for inline editing
                   controller: nameController,
                   decoration: const InputDecoration(
-                    hintText: "Name", // Localizado
+                    hintText: "Nome", // Localizado
                     hintStyle: TextStyle(color: Colors.white54),
                     border: InputBorder.none,
                   ),
@@ -524,9 +603,15 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
               IconButton(
                 icon: const Icon(Icons.check, color: Colors.green),
                 onPressed: () {
-                  Telemetry.instance.logEvent(name: 'add_new_player_confirm_button_tapped');
+                  Telemetry.instance.logEvent(
+                    name: 'add_new_player_confirm_button_tapped',
+                  );
                   // CORREÇÃO: Passa os valores dos controladores, não do player local
-                  confirmNewPlayer(index, nameController.text, numberController.text);
+                  confirmNewPlayer(
+                    index,
+                    nameController.text,
+                    numberController.text,
+                  );
                 },
               ),
             ],
@@ -539,45 +624,25 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.white.withOpacity(0.6)),
+        color: ScoutColors.surface,
         borderRadius: BorderRadius.circular(12),
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        title: SizedBox(
-          height: 30,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  player.jerseyNumber, // CORREÇÃO: Acessa jerseyNumber
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              Align(
-                alignment: Alignment.center,
-                child: Text(
-                  player.playerName, // CORREÇÃO: Acessa playerName
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
+        leading: JerseyBadge(player.jerseyNumber),
+        title: Text(
+          player.playerName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
+        subtitle: const Text('Jogador'),
         trailing: PopupMenuButton<String>(
           onSelected: (value) {
-            Telemetry.instance.logEvent(name: 'player_popup_menu_selected', parameters: {'action': value});
+            Telemetry.instance.logEvent(
+              name: 'player_popup_menu_selected',
+              parameters: {'action': value},
+            );
             if (value == 'edit') {
               showEditDialog(index);
             } else if (value == 'delete') {
@@ -585,8 +650,14 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
             }
           },
           itemBuilder: (context) => [
-            const PopupMenuItem(value: 'edit', child: Text("Edit player")), // Localizado
-            const PopupMenuItem(value: 'delete', child: Text("Delete player")), // Localizado
+            const PopupMenuItem(
+              value: 'edit',
+              child: Text("Editar jogador"),
+            ), // Localizado
+            const PopupMenuItem(
+              value: 'delete',
+              child: Text("Excluir jogador"),
+            ), // Localizado
           ],
           icon: const Icon(Icons.more_vert, color: Colors.white),
         ),
@@ -599,7 +670,7 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.white.withOpacity(0.6)),
+        color: ScoutColors.surface,
         borderRadius: BorderRadius.circular(12),
       ),
       child: ListTile(
@@ -608,7 +679,10 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
             Telemetry.instance.logEvent(name: 'new_player_button_tapped');
             addNewPlayerRow();
           },
-          child: const Text("New player", style: TextStyle(color: Colors.orange)),
+          child: const Text(
+            "Adicionar jogador",
+            style: TextStyle(color: ScoutColors.accent),
+          ),
         ),
       ),
     );
@@ -617,104 +691,130 @@ class _EditTeamScreenState extends State<EditTeamScreen> {
   @override
   Widget build(BuildContext context) {
     _setPortraitOrientation();
-    return Scaffold(
+    return ScoutScaffold(
+      tab: ScoutTab.teams,
       appBar: AppBar(
-        title: Text('Edit team'), // Título fixo para edição, ou pode ser TeamName
-        backgroundColor: const Color(0xFFFF4500),
+        title: Text('Elenco'), // Título fixo para edição, ou pode ser TeamName
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () {
-            Telemetry.instance.logEvent(name: 'edit_team_players_back_button_tapped', parameters: {'team_id': widget.teamId});
-            Navigator.pop(context, true); // Pop with true to indicate possible changes
+            Telemetry.instance.logEvent(
+              name: 'edit_team_players_back_button_tapped',
+              parameters: {'team_id': widget.teamId},
+            );
+            Navigator.pop(
+              context,
+              true,
+            ); // Pop with true to indicate possible changes
           },
         ),
         actions: [
           IconButton(
             icon: const Icon(Icons.edit, color: Colors.white, size: 28),
-            tooltip: 'Edit team details', // Localizado
-            onPressed: isLoading ? null : () async { // Desabilita se estiver carregando
-              Telemetry.instance.logEvent(name: 'edit_team_details_button_tapped', parameters: {'team_id': widget.teamId});
-              // Navega para CreateTeamScreen para editar os detalhes do time (nome, abreviação, logo)
-              final result = await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CreateTeamScreen(teamId: widget.teamId),
-                ),
-              );
-              // Se a tela de edição de detalhes retornar 'true', atualiza a lista de jogadores
-              if (result == true) {
-                _fetchTeamDetails(); // Refresh details (name, logo)
-                if (mounted) {
-                  PersistentSnackbar.show(
-                    context: context,
-                    message: "Team details updated!",
-                    backgroundColor: Colors.blueGrey.shade700,
-                    textColor: Colors.white,
-                    icon: Icons.refresh,
-                  );
-                }
-              }
-            },
+            tooltip: 'Editar time', // Localizado
+            onPressed: isLoading
+                ? null
+                : () async {
+                    // Desabilita se estiver carregando
+                    Telemetry.instance.logEvent(
+                      name: 'edit_team_details_button_tapped',
+                      parameters: {'team_id': widget.teamId},
+                    );
+                    // Navega para CreateTeamScreen para editar os detalhes do time (nome, abreviação, logo)
+                    final result = await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            CreateTeamScreen(teamId: widget.teamId),
+                      ),
+                    );
+                    // Se a tela de edição de detalhes retornar 'true', atualiza a lista de jogadores
+                    if (result == true) {
+                      _fetchTeamDetails(); // Refresh details (name, logo)
+                      if (mounted) {
+                        PersistentSnackbar.show(
+                          context: context,
+                          message: "Team details updated!",
+                          backgroundColor: Colors.blueGrey.shade700,
+                          textColor: Colors.white,
+                          icon: Icons.refresh,
+                        );
+                      }
+                    }
+                  },
           ),
           IconButton(
             icon: const Icon(Icons.delete, color: Colors.white, size: 28),
-            tooltip: 'Delete team', // Localizado
-            onPressed: isLoading ? null : _deleteTeam, // Desabilita se estiver carregando
+            tooltip: 'Excluir time', // Localizado
+            onPressed: isLoading
+                ? null
+                : _deleteTeam, // Desabilita se estiver carregando
           ),
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.center,
-            radius: 1.0,
-            colors: [
-              Color(0xFF84442E),
-              Color(0xFF3A2E2E),
-            ],
-            stops: [0.0, 0.7],
-          ),
-        ),
+        color: ScoutColors.background,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
-        child: _isFetchingDetails || isLoading // Mostra loading para busca de detalhes OU operações de jogador
-            ? const Center(child: CircularProgressIndicator(color: Colors.white))
+        child:
+            _isFetchingDetails ||
+                isLoading // Mostra loading para busca de detalhes OU operações de jogador
+            ? const Center(
+                child: CircularProgressIndicator(color: Colors.white),
+              )
             : _hasError // Exibe erro se houver um problema crítico de carregamento
             ? Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text('Error fetching players.', style: TextStyle(color: Colors.red, fontSize: 18), textAlign: TextAlign.center),
-              const SizedBox(height: 10),
-              ElevatedButton(onPressed: _fetchPlayers, child: const Text('Try again')),
-            ],
-          ),
-        )
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'Error fetching players.',
+                      style: TextStyle(color: Colors.red, fontSize: 18),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 10),
+                    ElevatedButton(
+                      onPressed: _fetchPlayers,
+                      child: const Text('Try again'),
+                    ),
+                  ],
+                ),
+              )
             : Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Novo: Exibe o nome do time sendo editado
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16.0),
-              child: Text(
-                _teamNameController.text.isNotEmpty ? _teamNameController.text : 'Fetching team name...',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Novo: Exibe o nome do time sendo editado
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16.0),
+                    child: Text(
+                      _teamNameController.text.isNotEmpty
+                          ? _teamNameController.text
+                          : 'Fetching team name...',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount:
+                          players.length + 1, // +1 para o botão "Novo jogador"
+                      itemBuilder: (context, index) {
+                        if (index < players.length) {
+                          return _buildPlayerRow(
+                            players[index],
+                            index,
+                          ); // Usa _buildPlayerRow
+                        } else {
+                          return buildNewPlayerButton(); // Usa buildNewPlayerButton
+                        }
+                      },
+                    ),
+                  ),
+                ],
               ),
-            ),
-            Expanded(
-              child: ListView.builder(
-                itemCount: players.length + 1, // +1 para o botão "Novo jogador"
-                itemBuilder: (context, index) {
-                  if (index < players.length) {
-                    return _buildPlayerRow(players[index], index); // Usa _buildPlayerRow
-                  } else {
-                    return buildNewPlayerButton(); // Usa buildNewPlayerButton
-                  }
-                },
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

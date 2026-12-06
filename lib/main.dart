@@ -10,13 +10,18 @@ import 'view/createTeamScreen.dart';
 import 'view/data_settings.dart';
 import 'view/historyScreen.dart';
 import 'view/mainScreen.dart';
+import 'view/scout_theme.dart';
+import 'view/scout_scaffold.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
-    Telemetry.instance
-        .recordError(details.exception, details.stack, fatal: true);
+    Telemetry.instance.recordError(
+      details.exception,
+      details.stack,
+      fatal: true,
+    );
   };
   PlatformDispatcher.instance.onError = (error, stack) {
     Telemetry.instance.recordError(error, stack, fatal: true);
@@ -31,8 +36,9 @@ void main() {
 
 Future<void> _initializeTelemetry() async {
   final prefs = await SharedPreferences.getInstance();
-  await Telemetry.instance
-      .configure(prefs.getBool(DataSettings.telemetryPreference) ?? false);
+  await Telemetry.instance.configure(
+    prefs.getBool(DataSettings.telemetryPreference) ?? false,
+  );
 }
 
 class OrangeScoutApp extends StatelessWidget {
@@ -40,15 +46,17 @@ class OrangeScoutApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'Orange Scout',
-        theme:
-            ThemeData(colorSchemeSeed: Colors.deepOrange, fontFamily: 'Inter'),
-        home: const MainScreen(),
-        routes: {
-          '/main': (_) => const MainScreen(),
-          '/history': (_) => const HistoryScreen(),
-          '/createTeam': (_) => const CreateTeamScreen(teamId: null),
-        },
-      );
+    debugShowCheckedModeBanner: false,
+    title: 'Orange Scout',
+    theme: scoutTheme(),
+    home: const MainScreen(),
+    routes: {
+      '/main': (context) {
+        final tab = ModalRoute.of(context)?.settings.arguments;
+        return MainScreen(initialTab: tab is ScoutTab ? tab.index : 0);
+      },
+      '/history': (_) => const HistoryScreen(),
+      '/createTeam': (_) => const CreateTeamScreen(teamId: null),
+    },
+  );
 }

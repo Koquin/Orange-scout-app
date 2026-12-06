@@ -1,3 +1,5 @@
+import 'scout_theme.dart';
+import 'scout_scaffold.dart';
 import '../data/telemetry.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -6,14 +8,11 @@ import 'package:flutter/services.dart';
 // Import your DTOs
 import 'package:orange_scout/dto/team_dto.dart';
 import 'package:orange_scout/dto/player_dto.dart';
-import 'package:orange_scout/dto/match_dto.dart';
 import 'package:orange_scout/dto/stats_dto.dart';
-import 'package:orange_scout/dto/location_dto.dart';
 
 // Import your controllers
 import 'package:orange_scout/controller/team_controller.dart';
 import 'package:orange_scout/controller/player_controller.dart';
-import 'package:orange_scout/controller/match_controller.dart';
 
 // Import your utility
 import 'package:orange_scout/util/persistent_snackbar.dart';
@@ -22,21 +21,16 @@ import 'package:orange_scout/util/persistent_snackbar.dart';
 import 'package:orange_scout/view/gameScreen.dart';
 import 'package:orange_scout/view/teamsScreen.dart';
 
-
 class SelectTeamsNStarters extends StatefulWidget {
   final String gameMode;
 
-  const SelectTeamsNStarters({
-    super.key,
-    required this.gameMode,
-  });
+  const SelectTeamsNStarters({super.key, required this.gameMode});
 
   @override
   _SelectTeamsNStartersState createState() => _SelectTeamsNStartersState();
 }
 
 class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
-  String _pressedMode = "";
   List<TeamDTO> teams = [];
   int team1Index = 0;
   int team2Index = 1;
@@ -47,8 +41,6 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
 
   final TeamController _teamController = TeamController();
   final PlayerController _playerController = PlayerController();
-  final MatchController _matchController = MatchController();
-
 
   @override
   void initState() {
@@ -60,16 +52,6 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
         screenClass: 'SelectTeamsNStartersState',
         parameters: {'game_mode': widget.gameMode},
       );
-      // FIX: Move initial snackbar calls here
-      PersistentSnackbar.show(
-        context: context,
-        message: "Make sure that Orange Scout can use FULL SCREEN on your device before pressing START.",
-        backgroundColor: Colors.blueGrey.shade700,
-        textColor: Colors.white,
-        icon: Icons.info_outline,
-        duration: const Duration(seconds: 7),
-      );
-      // FIX: Call _fetchTeamsAndPlayers after the above snackbar for proper context
       _fetchTeamsAndPlayers();
     });
   }
@@ -111,7 +93,10 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
             actionLabel: "Create teams",
             onActionPressed: () {
               Navigator.pop(context);
-              Navigator.push(context, MaterialPageRoute(builder: (context) => const TeamsScreen()));
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const TeamsScreen()),
+              );
             },
             backgroundColor: Colors.red.shade700,
             textColor: Colors.white,
@@ -134,7 +119,11 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
       await _fetchPlayersForSelectedTeam(teams[team2Index].id!, isTeam1: false);
       PersistentSnackbar.hide(context); // Hide loading snackbar
     } catch (e, s) {
-      Telemetry.instance.recordError(e, s, reason: 'Error fetching teams and players for game setup');
+      Telemetry.instance.recordError(
+        e,
+        s,
+        reason: 'Error fetching teams and players for game setup',
+      );
       if (mounted) {
         PersistentSnackbar.show(
           context: context,
@@ -150,22 +139,32 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
   }
 
   /// Fetches players for a given team ID from the backend.
-  Future<void> _fetchPlayersForSelectedTeam(int teamId, {required bool isTeam1}) async {
-    List<PlayerDTO> players = await _playerController.fetchPlayersByTeamId(teamId);
+  Future<void> _fetchPlayersForSelectedTeam(
+    int teamId, {
+    required bool isTeam1,
+  }) async {
+    List<PlayerDTO> players = await _playerController.fetchPlayersByTeamId(
+      teamId,
+    );
     setState(() {
       if (isTeam1) {
         playersTeam1 = players;
-        selectedPlayersTeam1 = players.take(_getRequiredPlayersCount()).toList();
+        selectedPlayersTeam1 = players
+            .take(_getRequiredPlayersCount())
+            .toList();
       } else {
         playersTeam2 = players;
-        selectedPlayersTeam2 = players.take(_getRequiredPlayersCount()).toList();
+        selectedPlayersTeam2 = players
+            .take(_getRequiredPlayersCount())
+            .toList();
       }
     });
 
     if (players.length < _getRequiredPlayersCount() && mounted) {
       PersistentSnackbar.show(
         context: context,
-        message: "The team ${teams[isTeam1 ? team1Index : team2Index].abbreviation} has not enough players for a ${widget.gameMode}. Please, add more players.",
+        message:
+            "The team ${teams[isTeam1 ? team1Index : team2Index].abbreviation} has not enough players for a ${widget.gameMode}. Please, add more players.",
         backgroundColor: Colors.orange.shade700,
         textColor: Colors.white,
         icon: Icons.warning_amber_rounded,
@@ -177,19 +176,27 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
   /// Determines the number of players required based on game mode.
   int _getRequiredPlayersCount() {
     switch (widget.gameMode) {
-      case "5x5": return 5;
-      case "3x3": return 3;
-      case "1x1": return 1;
-      default: return 5;
+      case "5x5":
+        return 5;
+      case "3x3":
+        return 3;
+      case "1x1":
+        return 1;
+      default:
+        return 5;
     }
   }
 
   /// Starts the game, navigating to GameScreen.
   void _startGame() {
-    Telemetry.instance.logEvent(name: 'start_game_button_pressed', parameters: {'game_mode': widget.gameMode});
+    Telemetry.instance.logEvent(
+      name: 'start_game_button_pressed',
+      parameters: {'game_mode': widget.gameMode},
+    );
 
     final requiredPlayers = _getRequiredPlayersCount();
-    if (selectedPlayersTeam1.length < requiredPlayers || selectedPlayersTeam2.length < requiredPlayers) {
+    if (selectedPlayersTeam1.length < requiredPlayers ||
+        selectedPlayersTeam2.length < requiredPlayers) {
       if (mounted) {
         PersistentSnackbar.show(
           context: context,
@@ -200,7 +207,10 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
           duration: const Duration(seconds: 3),
         );
       }
-      Telemetry.instance.logEvent(name: 'start_game_failed', parameters: {'reason': 'not_enough_players_selected'});
+      Telemetry.instance.logEvent(
+        name: 'start_game_failed',
+        parameters: {'reason': 'not_enough_players_selected'},
+      );
       return;
     }
 
@@ -223,14 +233,29 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
         ),
       ),
     );
-    Telemetry.instance.logEvent(name: 'game_started_successfully', parameters: {'game_mode': widget.gameMode});
+    Telemetry.instance.logEvent(
+      name: 'game_started_successfully',
+      parameters: {'game_mode': widget.gameMode},
+    );
   }
 
   /// Shows a modal bottom sheet for player selection.
-  void _showPlayerSelectionDialog(int slotIndex, bool isTeam1, List<PlayerDTO> availablePlayers) {
-    Telemetry.instance.logEvent(name: 'player_selection_dialog_opened', parameters: {'team_side': isTeam1 ? 'team1' : 'team2', 'player_index': slotIndex});
+  void _showPlayerSelectionDialog(
+    int slotIndex,
+    bool isTeam1,
+    List<PlayerDTO> availablePlayers,
+  ) {
+    Telemetry.instance.logEvent(
+      name: 'player_selection_dialog_opened',
+      parameters: {
+        'team_side': isTeam1 ? 'team1' : 'team2',
+        'player_index': slotIndex,
+      },
+    );
 
-    final List<PlayerDTO> currentSelectedPlayers = isTeam1 ? selectedPlayersTeam1 : selectedPlayersTeam2;
+    final List<PlayerDTO> currentSelectedPlayers = isTeam1
+        ? selectedPlayersTeam1
+        : selectedPlayersTeam2;
 
     showModalBottomSheet(
       context: context,
@@ -242,7 +267,7 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
       builder: (context) {
         return Container(
           decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.85),
+            color: ScoutColors.surface,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
             boxShadow: [
               BoxShadow(
@@ -270,7 +295,7 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFFFFCC80),
+                  color: ScoutColors.accent,
                 ),
               ),
               const Divider(color: Colors.white38, height: 24),
@@ -280,52 +305,70 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
                   itemCount: availablePlayers.length,
                   itemBuilder: (context, i) {
                     final player = availablePlayers[i];
-                    final bool isAlreadySelected = currentSelectedPlayers.contains(player);
+                    final bool isAlreadySelected = currentSelectedPlayers
+                        .contains(player);
 
                     return Card(
                       color: Colors.white.withOpacity(0.08),
                       margin: const EdgeInsets.symmetric(
-                          vertical: 4, horizontal: 0),
+                        vertical: 4,
+                        horizontal: 0,
+                      ),
                       child: ListTile(
                         contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 8),
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
                         leading: CircleAvatar(
-                          backgroundColor: isAlreadySelected ? Colors.grey : const Color(0xFFFF4500),
+                          backgroundColor: isAlreadySelected
+                              ? Colors.grey
+                              : ScoutColors.accent,
                           child: Text(
                             player.jerseyNumber,
-                            style: const TextStyle(color: Colors.white,
-                                fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                         title: Text(
                           player.playerName,
                           style: const TextStyle(
-                              color: Colors.white, fontWeight: FontWeight.w500),
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                         subtitle: Text(
                           "Jersey: ${player.jerseyNumber}",
                           style: const TextStyle(color: Colors.white70),
                         ),
-                        trailing: isAlreadySelected ? const Icon(Icons.check_circle, color: Colors.green) : null,
-                        onTap: isAlreadySelected ? null : () {
-                          setState(() {
-                            if (isTeam1) {
-                              selectedPlayersTeam1[slotIndex] = player;
-                            } else {
-                              selectedPlayersTeam2[slotIndex] = player;
-                            }
-                          });
-                          Telemetry.instance.logEvent(
-                            name: 'player_selected_in_dialog',
-                            parameters: {
-                              'team_side': isTeam1 ? 'team1' : 'team2',
-                              'player_index_slot': slotIndex,
-                              'player_id': player.idPlayer,
-                              'player_name': player.playerName,
-                            },
-                          );
-                          Navigator.pop(context);
-                        },
+                        trailing: isAlreadySelected
+                            ? const Icon(
+                                Icons.check_circle,
+                                color: Colors.green,
+                              )
+                            : null,
+                        onTap: isAlreadySelected
+                            ? null
+                            : () {
+                                setState(() {
+                                  if (isTeam1) {
+                                    selectedPlayersTeam1[slotIndex] = player;
+                                  } else {
+                                    selectedPlayersTeam2[slotIndex] = player;
+                                  }
+                                });
+                                Telemetry.instance.logEvent(
+                                  name: 'player_selected_in_dialog',
+                                  parameters: {
+                                    'team_side': isTeam1 ? 'team1' : 'team2',
+                                    'player_index_slot': slotIndex,
+                                    'player_id': player.idPlayer,
+                                    'player_name': player.playerName,
+                                  },
+                                );
+                                Navigator.pop(context);
+                              },
                       ),
                     );
                   },
@@ -336,11 +379,13 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: () {
-                    Telemetry.instance.logEvent(name: 'player_selection_dialog_canceled');
+                    Telemetry.instance.logEvent(
+                      name: 'player_selection_dialog_canceled',
+                    );
                     Navigator.pop(context);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF84442E),
+                    backgroundColor: ScoutColors.surface,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -359,11 +404,13 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
 
   /// Handles changing the selected team.
   void _changeTeam(bool isNext, bool isTeam1) {
-    Telemetry.instance.logEvent(name: 'change_team_button_pressed',
-        parameters: {
-          'direction': isNext ? 'next' : 'previous',
-          'team_side': isTeam1 ? 'team1' : 'team2'
-        });
+    Telemetry.instance.logEvent(
+      name: 'change_team_button_pressed',
+      parameters: {
+        'direction': isNext ? 'next' : 'previous',
+        'team_side': isTeam1 ? 'team1' : 'team2',
+      },
+    );
     setState(() {
       int newIndex;
       if (isTeam1) {
@@ -393,7 +440,9 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
   /// Builds the team selection widget for one side (Team 1 or Team 2).
   Widget _buildTeamSelection(bool isTeam1) {
     int teamIndex = isTeam1 ? team1Index : team2Index;
-    List<PlayerDTO> selectedPlayers = isTeam1 ? selectedPlayersTeam1 : selectedPlayersTeam2;
+    List<PlayerDTO> selectedPlayers = isTeam1
+        ? selectedPlayersTeam1
+        : selectedPlayersTeam2;
 
     if (teams.isEmpty || teamIndex >= teams.length || teamIndex < 0) {
       return const SizedBox.shrink();
@@ -407,25 +456,44 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             IconButton(
-              icon: Image.asset("assets/images/arrow_left.png", width: 50, height: 50),
+              icon: const Icon(Icons.chevron_left_rounded),
+              tooltip: "Time anterior",
               onPressed: () => _changeTeam(false, isTeam1),
             ),
-            Column(
-              children: [
-                Text(
-                  currentTeam.teamName,
-                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
-                ),
-                _buildTeamLogo(currentTeam.logoPath),
-              ],
+            Flexible(
+              child: Column(
+                children: [
+                  Text(
+                    currentTeam.teamName,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  _buildTeamLogo(currentTeam.logoPath),
+                ],
+              ),
             ),
             IconButton(
-              icon: Image.asset("assets/images/arrow.png", width: 50, height: 50),
+              icon: const Icon(Icons.chevron_right_rounded),
+              tooltip: "Próximo time",
               onPressed: () => _changeTeam(true, isTeam1),
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
+        const Text(
+          'Titulares',
+          style: TextStyle(
+            color: ScoutColors.muted,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 4),
         _buildPlayersGrid(selectedPlayers, isTeam1),
       ],
     );
@@ -436,45 +504,36 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
     int playerCount = _getRequiredPlayersCount();
     List<PlayerDTO> availablePlayers = isTeam1 ? playersTeam1 : playersTeam2;
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(
-        playerCount,
-            (index) => GestureDetector(
-          onTap: () => _showPlayerSelectionDialog(index, isTeam1, availablePlayers),
-          child: Container(
-            width: 60,
-            height: 60,
-            margin: const EdgeInsets.all(4),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            alignment: Alignment.center,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                selectedPlayers.length > index && selectedPlayers[index] != null
-                    ? (selectedPlayers[index].jerseyNumber)
-                    : '-',
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-              ),
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (var index = 0; index < playerCount; index++)
+          InkWell(
+            borderRadius: BorderRadius.circular(9),
+            onTap: availablePlayers.isEmpty
+                ? null
+                : () => _showPlayerSelectionDialog(
+                    index,
+                    isTeam1,
+                    availablePlayers,
+                  ),
+            child: JerseyBadge(
+              index < selectedPlayers.length
+                  ? selectedPlayers[index].jerseyNumber
+                  : '–',
             ),
           ),
-        ),
-      ),
+      ],
     );
   }
 
   // Helper Widget for Team Logos (copied from HistoryScreen, ensure it's in a shared utility or duplicated)
   Widget _buildTeamLogo(String? logoPath) {
     // FIX: Use the larger size here for consistency
-    final double logoSize = 150.0; // Consistent with default in TeamsScreen's _buildTeamLogo
+    final double logoSize =
+        88.0; // Consistent with default in TeamsScreen's _buildTeamLogo
     if (logoPath != null && logoPath.isNotEmpty) {
       if (logoPath.startsWith('/data/') || logoPath.startsWith('file://')) {
         return Image.file(
@@ -482,7 +541,11 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
           width: logoSize,
           height: logoSize,
           fit: BoxFit.contain,
-          errorBuilder: (c, e, s) => Image.asset("assets/images/TeamShieldIcon-cutout.png", width: logoSize, height: logoSize),
+          errorBuilder: (c, e, s) => Image.asset(
+            "assets/images/TeamShieldIcon-cutout.png",
+            width: logoSize,
+            height: logoSize,
+          ),
         );
       } else {
         return Image.network(
@@ -490,56 +553,58 @@ class _SelectTeamsNStartersState extends State<SelectTeamsNStarters> {
           width: logoSize,
           height: logoSize,
           fit: BoxFit.contain,
-          errorBuilder: (c, e, s) => Image.asset("assets/images/TeamShieldIcon-cutout.png", width: logoSize, height: logoSize),
+          errorBuilder: (c, e, s) => Image.asset(
+            "assets/images/TeamShieldIcon-cutout.png",
+            width: logoSize,
+            height: logoSize,
+          ),
         );
       }
     }
-    return Image.asset("assets/images/TeamShieldIcon-cutout.png", width: logoSize, height: logoSize);
-  }
-
-  // Build method (main UI layout)
-  @override
-  Widget build(BuildContext context) {
-    _setPortraitOrientation();
-
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.center,
-            radius: 1.0,
-            colors: [
-              Color(0xFFFF4500),
-              Color(0xFF84442E),
-              Color(0xFF3A2E2E),
-            ],
-            stops: [0.0, 0.5, 0.9],
-          ),
-        ),
-        child: teams.length < 2 // Check for minimum required teams
-            ? const Center(child: CircularProgressIndicator(color: Colors.white))
-            : Column(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _buildTeamSelection(true),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                backgroundColor: Colors.orange,
-              ),
-              onPressed: (selectedPlayersTeam1.length == _getRequiredPlayersCount() &&
-                  selectedPlayersTeam2.length == _getRequiredPlayersCount())
-                  ? _startGame
-                  : null,
-              child: const Text("START", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)),
-            ),
-            _buildTeamSelection(false),
-          ],
-        ),
-      ),
+    return Image.asset(
+      "assets/images/TeamShieldIcon-cutout.png",
+      width: logoSize,
+      height: logoSize,
     );
   }
+
+  @override
+  Widget build(BuildContext context) => ScoutScaffold(
+    tab: ScoutTab.modes,
+    appBar: AppBar(
+      title: Text('Configurar ${widget.gameMode.replaceAll('x', ' × ')}'),
+    ),
+    body: teams.length < 2
+        ? const Center(child: CircularProgressIndicator())
+        : Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+                children: [
+                  for (final first in [true, false])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: _buildTeamSelection(first),
+                        ),
+                      ),
+                    ),
+                  FilledButton(
+                    onPressed:
+                        selectedPlayersTeam1.length ==
+                                _getRequiredPlayersCount() &&
+                            selectedPlayersTeam2.length ==
+                                _getRequiredPlayersCount()
+                        ? _startGame
+                        : null,
+                    child: const Text('Iniciar partida'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+  );
 }
