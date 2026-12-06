@@ -3,6 +3,7 @@ import 'scout_scaffold.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/statistics_sync.dart';
@@ -19,6 +20,29 @@ class DataSettings extends StatefulWidget {
 
 class _DataSettingsState extends State<DataSettings> {
   late final _preferences = SharedPreferences.getInstance();
+
+  Future<void> _showPhotoCredits() async {
+    final credits = await rootBundle.loadString(
+      'assets/images/mode-photo-credits.txt',
+    );
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(context.l('Photo credits', 'Créditos das fotos')),
+        content: SelectableText(
+          '${context.l('The photos were cropped and resized for the game cards. Each edited photo is shared under its listed license.', 'As fotos foram recortadas e redimensionadas para os cartões. Cada foto editada é distribuída sob a licença indicada.')}\n\n$credits',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.l('Close', 'Fechar')),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => ScoutScaffold(
@@ -104,6 +128,11 @@ class _DataSettingsState extends State<DataSettings> {
                       if (mounted) setState(() {});
                       await Telemetry.instance.configure(enabled);
                     },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_outlined),
+              title: Text(context.l('Photo credits', 'Créditos das fotos')),
+              onTap: _showPhotoCredits,
             ),
           ],
         );

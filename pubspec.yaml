@@ -40,6 +40,7 @@ flutter:
     - assets/images/mode-five.webp
     - assets/images/mode-three.webp
     - assets/images/mode-one.webp
+    - assets/images/mode-photo-credits.txt
     - assets/images/LegendsImage.png
     - assets/images/Legends.png
     - assets/images/3PointActionIcon.png
