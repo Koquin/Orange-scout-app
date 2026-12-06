@@ -1,0 +1,81 @@
+name: orange_scout
+description: Registro local de estatísticas de basquete
+
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  flutter_screenutil: ^5.9.1
+  flutter:
+    sdk: flutter
+  firebase_core: ^5.2.0
+  firebase_analytics: ^13.1.0
+  firebase_crashlytics: ^6.1.0
+  cupertino_icons: ^1.0.8
+  sqflite: ^2.4.2
+  path: ^1.9.1
+  path_provider: ^2.1.5
+  http: ^1.3.0
+  geolocator: ^14.0.2
+  geocoding: ^5.0.1
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+  image_picker: ^1.2.4
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  sqflite_common_ffi: 2.3.6
+  sqlite3: ^2.7.6
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/LegendsImage.png
+    - assets/images/Legends.png
+    - assets/images/3PointActionIcon.png
+    - assets/images/2PointActionIcon.png
+    - assets/images/1PointActionIcon.png
+    - assets/images/3PointMissedActionIcon.png
+    - assets/images/2PointMissedActionIcon.png
+    - assets/images/1PointMissedActionIcon.png
+    - assets/images/StealActionIcon.png
+    - assets/images/TurnOverActionIcon.png
+    - assets/images/BlockActionIcon.png
+    - assets/images/AssistActionIcon.png
+    - assets/images/OffensiveReboundActionIcon.png
+    - assets/images/DefensiveReboundActionIcon.png
+    - assets/images/FoulActionIcon.png
+    - assets/images/OptionsIcon.png
+    - assets/images/SubstitutionActionIcon.png
+    - assets/images/Ball.png
+    - assets/images/basketball.png
+    - assets/images/OrangeScoutLogo.png
+    - assets/images/OrangeScoutMain.png
+    - assets/images/pngwing.com.png
+    - assets/images/TeamsButtonIcon.png
+    - assets/images/StartGameButtonIcon.png
+    - assets/images/HistoryButtonIcon.png
+    - assets/images/TeamsSelectedButtonIcon.png
+    - assets/images/StartGameButtonIconSelected.png
+    - assets/images/HistoryButtonIconSelected.png
+    - assets/images/3x3.png
+    - assets/images/5x5.png
+    - assets/images/1x1.png
+    - assets/images/TeamShieldIcon-cutout.png
+    - assets/images/arrow.png
+    - assets/images/arrow_left.png
+    - assets/images/StatisticsIcon.png
+    - assets/images/filterIcon.png
+    - assets/images/FinishIcon.png
+    - assets/images/AddTeamIcon.png
+    - assets/images/UploadImageIcon.png
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter_18pt-Regular.ttf
+        - asset: assets/fonts/Inter_18pt-Bold.ttf
+          weight: 700
