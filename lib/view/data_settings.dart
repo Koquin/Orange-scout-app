@@ -32,7 +32,7 @@ class _DataSettingsState extends State<DataSettings> {
         scrollable: true,
         title: Text(context.l('Photo credits', 'Créditos das fotos')),
         content: SelectableText(
-          '${context.l('The photos were cropped and resized for the game cards. Each edited photo is shared under its listed license.', 'As fotos foram recortadas e redimensionadas para os cartões. Cada foto editada é distribuída sob a licença indicada.')}\n\n$credits',
+          '${context.l('The images were cropped and resized for the game cards. The 5 × 5 and 3 × 3 photos are shared under the licenses below.', 'As imagens foram recortadas e redimensionadas para os cartões. As fotos de 5 × 5 e 3 × 3 são distribuídas sob as licenças abaixo.')}\n\n$credits',
         ),
         actions: [
           TextButton(
