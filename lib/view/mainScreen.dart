@@ -156,6 +156,8 @@ class _MainScreenState extends State<MainScreen> {
                     startersTeam2: lastMatch.startersTeam2,
                     gameMode: lastMatch.gameMode,
                     initialPlayerStats: lastMatch.stats,
+                    initialActions: lastMatch.actions,
+                    roster: lastMatch.roster,
                   ),
                 ),
               );

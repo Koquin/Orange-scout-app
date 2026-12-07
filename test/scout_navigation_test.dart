@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orange_scout/dto/player_dto.dart';
+import 'package:orange_scout/dto/stats_dto.dart';
+import 'package:orange_scout/dto/match_action.dart';
 import 'package:orange_scout/dto/team_dto.dart';
 import 'package:orange_scout/view/gameScreen.dart';
 import 'package:orange_scout/view/scout_scaffold.dart';
@@ -101,46 +103,80 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('live scoring fits in landscape without a navigation bar', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(640, 280);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  for (final legacy in [false, true]) {
+    testWidgets(
+      legacy
+          ? 'restores legacy totals in landscape'
+          : 'restores saved cards in landscape',
+      (tester) async {
+        tester.view.physicalSize = const Size(640, 280);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: scoutTheme(),
-        home: GameScreen(
-          team1: TeamDTO(id: 1, teamName: 'Home', abbreviation: 'HOM'),
-          team2: TeamDTO(id: 2, teamName: 'Away', abbreviation: 'AWY'),
-          startersTeam1: [
-            PlayerDTO(idPlayer: 1, playerName: 'Iago José', jerseyNumber: '22'),
-          ],
-          startersTeam2: [
-            PlayerDTO(idPlayer: 2, playerName: 'Li Silva', jerseyNumber: '33'),
-          ],
-          gameMode: '1x1',
-          initialPlayerStats: [],
-          userId: 1,
-          teamOneScore: 0,
-          teamTwoScore: 0,
-        ),
-      ),
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: scoutTheme(),
+            home: GameScreen(
+              team1: TeamDTO(id: 1, teamName: 'Home', abbreviation: 'HOM'),
+              team2: TeamDTO(id: 2, teamName: 'Away', abbreviation: 'AWY'),
+              startersTeam1: [
+                PlayerDTO(
+                  idPlayer: 1,
+                  playerName: 'Iago José',
+                  jerseyNumber: '22',
+                ),
+              ],
+              startersTeam2: [
+                PlayerDTO(
+                  idPlayer: 2,
+                  playerName: 'Li Silva',
+                  jerseyNumber: '33',
+                ),
+              ],
+              gameMode: '1x1',
+              initialPlayerStats: legacy
+                  ? [
+                      StatsDTO.fromJson({
+                        'playerId': 2,
+                        for (final key in StatsDTO.metricNames)
+                          key: key == 'assists' ? 2 : 0,
+                      }),
+                    ]
+                  : [],
+              initialActions: legacy
+                  ? const []
+                  : const [
+                      MatchAction(
+                        side: 2,
+                        stat: 'assists',
+                        player: 'Li S',
+                        count: 2,
+                      ),
+                    ],
+              userId: 1,
+              teamOneScore: 0,
+              teamTwoScore: 0,
+            ),
+          ),
+        );
+        for (final tab in ScoutTab.values) {
+          expect(find.byKey(ValueKey('nav-${tab.name}')), findsNothing);
+        }
+        expect(find.text('Li S'), findsOneWidget);
+        expect(find.text('Assist ×2'), findsOneWidget);
+        await tester.tap(find.text('22'));
+        await tester.tap(find.byKey(const ValueKey('score-1')));
+        await tester.pump();
+        expect(find.text('1 point made'), findsOneWidget);
+        expect(find.text('Iag J'), findsOneWidget);
+        await tester.tap(find.byTooltip('Options'));
+        await tester.pumpAndSettle();
+        expect(find.text('Finish match'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
     );
-    for (final tab in ScoutTab.values) {
-      expect(find.byKey(ValueKey('nav-${tab.name}')), findsNothing);
-    }
-    await tester.tap(find.text('22'));
-    await tester.tap(find.byKey(const ValueKey('score-1')));
-    await tester.pump();
-    expect(find.text('1 point made\nIag J'), findsOneWidget);
-    await tester.tap(find.byTooltip('Options'));
-    await tester.pumpAndSettle();
-    expect(find.text('Finish match'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  }
 
   testWidgets('the navigation labels follow the configured locale', (
     tester,

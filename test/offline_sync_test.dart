@@ -12,6 +12,7 @@ import 'package:orange_scout/data/local_store.dart';
 import 'package:orange_scout/data/statistics_sync.dart';
 import 'package:orange_scout/dto/location_dto.dart';
 import 'package:orange_scout/dto/match_dto.dart';
+import 'package:orange_scout/dto/match_action.dart';
 import 'package:orange_scout/dto/stats_dto.dart';
 import 'package:orange_scout/dto/team_dto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -93,6 +94,7 @@ void main() {
         venueName: 'Natal',
       ),
       finished: finished,
+      actions: const [MatchAction(side: 1, stat: 'twoPointers', player: 'Ana')],
       stats: [
         StatsDTO(
           playerId: starter.idPlayer,
@@ -114,7 +116,18 @@ void main() {
       ],
     );
     final id = (await matches.saveOrUpdateMatch(match(finished: false)))!;
-    expect((await matches.checkLastUnfinishedMatch())!.roster.length, 3);
+    final resumed = (await matches.checkLastUnfinishedMatch())!;
+    expect(resumed.roster.length, 3);
+    expect(resumed.actions.single.toJson(), {
+      'side': 1,
+      'stat': 'twoPointers',
+      'player': 'Ana',
+      'count': 1,
+    });
+    expect(
+      MatchDTO.fromJson(resumed.toJson()..remove('actions')).actions,
+      isEmpty,
+    );
     expect(await matches.saveOrUpdateMatch(match(id: id, finished: true)), id);
     expect((await matches.fetchUserMatches()).single.roster.length, 3);
     expect(await matches.checkLastUnfinishedMatch(), isNull);

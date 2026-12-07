@@ -23,8 +23,7 @@ import 'package:orange_scout/util/persistent_snackbar.dart';
 
 import 'mainScreen.dart';
 import 'statScreen.dart';
-
-typedef _StatAction = ({String label, String player, Color color});
+import '../dto/match_action.dart';
 
 const _statActions = {
   'onePointers': (
@@ -85,6 +84,8 @@ class GameScreen extends StatefulWidget {
   final List<PlayerDTO> startersTeam2;
   final String gameMode;
   final List<StatsDTO> initialPlayerStats;
+  final List<MatchAction> initialActions;
+  final List<PlayerDTO> roster;
   final int userId;
   final int? matchId; // Nullable for new matches
   final int teamOneScore;
@@ -99,6 +100,8 @@ class GameScreen extends StatefulWidget {
     required this.startersTeam2,
     required this.gameMode,
     required this.initialPlayerStats,
+    this.initialActions = const [],
+    this.roster = const [],
     required this.userId,
     this.matchId,
     required this.teamOneScore,
@@ -117,8 +120,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   final ScrollController _team1ScrollController = ScrollController();
   final ScrollController _team2ScrollController = ScrollController();
 
-  List<_StatAction> team1Actions = [];
-  List<_StatAction> team2Actions = [];
+  final List<MatchAction> team1Actions = [];
+  final List<MatchAction> team2Actions = [];
 
   PlayerDTO? selectedPlayer;
   TeamDTO? selectedTeam;
@@ -163,6 +166,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     currentMatchId = widget.matchId;
 
     _initializePlayerStats();
+    _restoreActions();
     _courtClock.start();
     _checkpoint = Timer.periodic(
       const Duration(seconds: 15),
@@ -170,6 +174,68 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     );
     unawaited(_saveMatchProgress(isFinished: false));
     unawaited(_captureMatchLocation());
+  }
+
+  void _restoreActions() {
+    final actions = widget.initialActions.isNotEmpty
+        ? widget.initialActions
+        : _actionsFromTotals();
+    for (final action in actions) {
+      if (!_statActions.containsKey(action.stat)) continue;
+      if (action.side == 1) team1Actions.add(action);
+      if (action.side == 2) team2Actions.add(action);
+    }
+  }
+
+  List<MatchAction> _actionsFromTotals() {
+    final roster = {
+      for (final player in [
+        ...widget.roster,
+        ...widget.startersTeam1,
+        ...widget.startersTeam2,
+      ])
+        player.idPlayer: player,
+    };
+    final homeIds = widget.startersTeam1
+        .map((player) => player.idPlayer)
+        .toSet();
+    final awayIds = widget.startersTeam2
+        .map((player) => player.idPlayer)
+        .toSet();
+    final actions = <MatchAction>[];
+    for (final stats in widget.initialPlayerStats) {
+      if (stats.playerId == null) continue;
+      final player = roster[stats.playerId];
+      final side = switch (player?.teamId) {
+        final id? when id == widget.team1.id => 1,
+        final id? when id == widget.team2.id => 2,
+        _ when homeIds.contains(stats.playerId) => 1,
+        _ when awayIds.contains(stats.playerId) => 2,
+        _
+            when widget.team1.teamName != widget.team2.teamName &&
+                stats.teamName == widget.team1.teamName =>
+          1,
+        _
+            when widget.team1.teamName != widget.team2.teamName &&
+                stats.teamName == widget.team2.teamName =>
+          2,
+        _ => null,
+      };
+      if (side == null) continue;
+      final label = player == null
+          ? stats.playerJersey ?? '—'
+          : abbreviatePlayerName(player.playerName);
+      final data = stats.toJson();
+      for (final key in _statActions.keys) {
+        final count = data[key] as int;
+        if (count > 0) {
+          actions.add(
+            MatchAction(side: side, stat: key, player: label, count: count),
+          );
+        }
+      }
+    }
+    return actions;
   }
 
   Future<void> _captureMatchLocation() async {
@@ -323,7 +389,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         },
       );
     });
-    scheduleMicrotask(() => _saveMatchProgress(isFinished: false));
   }
 
   StatsDTO _incrementStat(StatsDTO stats, String statKey) {
@@ -408,6 +473,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final scoreTwo = teamTwoScore;
     final startersOne = List<PlayerDTO>.of(widget.startersTeam1);
     final startersTwo = List<PlayerDTO>.of(widget.startersTeam2);
+    final actions = [...team1Actions, ...team2Actions];
     _pendingSave = _pendingSave.then((_) async {
       if (_discarded) return;
       try {
@@ -423,6 +489,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             startersTeam2: startersTwo,
             gameMode: widget.gameMode,
             stats: stats,
+            actions: actions,
             location: _matchLocation,
             finished: isFinished,
           ),
@@ -527,48 +594,27 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   }
 
   void _addActionToPlayer(String statKey) {
-    setState(() {
-      if (selectedPlayer != null && selectedTeam != null) {
-        final action = (
-          label: _statLabel(statKey),
+    final home = selectedTeam!.id == widget.team1.id;
+    final actions = home ? team1Actions : team2Actions;
+    final scroll = home ? _team1ScrollController : _team2ScrollController;
+    setState(
+      () => actions.insert(
+        0,
+        MatchAction(
+          side: home ? 1 : 2,
+          stat: statKey,
           player: abbreviatePlayerName(selectedPlayer!.playerName),
-          color: _statColor(statKey),
-        );
-        if (selectedTeam!.id == widget.team1.id) {
-          team1Actions.insert(0, action);
-          if (_team1ScrollController.hasClients)
-            _team1ScrollController.animateTo(
-              0.0,
-              duration: Duration(milliseconds: 300),
-              curve: Curves.easeOut,
-            );
-        } else if (selectedTeam!.id == widget.team2.id) {
-          team2Actions.insert(0, action);
-          if (_team2ScrollController.hasClients)
-            _team2ScrollController.animateTo(
-              0.0,
-              duration: Duration(milliseconds: 300),
-              curve: Curves.easeOut,
-            );
-        }
-      } else {
-        PersistentSnackbar.show(
-          context: context,
-          message: context.l(
-            'Select a player first.',
-            'Selecione um jogador primeiro.',
-          ),
-          backgroundColor: Colors.blueGrey.shade700,
-          textColor: Colors.white,
-          icon: Icons.info_outline,
-          duration: const Duration(seconds: 2),
-        );
-        Telemetry.instance.logEvent(
-          name: 'action_button_failed',
-          parameters: {'reason': 'no_player_selected'},
-        );
-      }
-    });
+        ),
+      ),
+    );
+    if (scroll.hasClients) {
+      scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+    unawaited(_saveMatchProgress(isFinished: false));
   }
 
   void _performSubstitution(PlayerDTO enteringPlayer) {
@@ -1030,7 +1076,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         }
 
         Widget buildActionList(
-          List<_StatAction> actions,
+          List<MatchAction> actions,
           ScrollController controller,
         ) {
           return Expanded(
@@ -1043,27 +1089,53 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 itemCount: actions.length,
                 itemBuilder: (context, index) {
                   final action = actions[index];
-
-                  return Container(
-                    margin: const EdgeInsets.symmetric(
-                      vertical: 5,
-                      horizontal: 10,
-                    ),
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: ScoutColors.recessed,
-                      borderRadius: BorderRadius.circular(5),
-                      border: Border.all(color: ScoutColors.border),
-                    ),
-                    child: Center(
-                      child: Text(
-                        "${action.label}\n${action.player}",
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: action.color,
-                          fontWeight: FontWeight.bold,
+                  final color = _statColor(action.stat);
+                  final label = _statLabel(action.stat);
+                  return Card(
+                    margin: const EdgeInsets.fromLTRB(4, 3, 4, 3),
+                    color: ScoutColors.surface,
+                    clipBehavior: Clip.antiAlias,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          left: BorderSide(color: color, width: 3),
                         ),
-                        textAlign: TextAlign.center,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 6,
+                        ),
+                        child: Column(
+                          children: [
+                            Image.asset(
+                              'assets/images/${_statActions[action.stat]!.icon}.png',
+                              width: 20,
+                              height: 20,
+                              excludeFromSemantics: true,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              action.player,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: ScoutColors.text,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            Text(
+                              action.count > 1
+                                  ? '$label ×${action.count}'
+                                  : label,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: ScoutColors.muted,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   );
@@ -1126,7 +1198,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         Widget buildTeamColumn(
           TeamDTO team,
           List<PlayerDTO> starters,
-          List<_StatAction> actions,
+          List<MatchAction> actions,
           ScrollController controller,
           int teamNumber,
         ) {
